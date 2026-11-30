@@ -962,6 +962,8 @@ require('./balkonkraftwerk')(app, { DATA_DIR, readCookie });
 
 // Liedwunsch-Abstimmung Männerchor „Lauter Männer“ unter /lautermaenner (siehe lauter-maenner.js)
 require('./lauter-maenner')(app, { DATA_DIR, escapeHtml });
+// Voctails Tour 2027: neue Sänger tragen ein, welche Lieder sie können (siehe voctails-lieder.js)
+require('./voctails-lieder')(app, { DATA_DIR, escapeHtml });
 
 // Tool-Übersicht: Links auf alle eigenen Tools, passwortgeschützt (siehe tools-page.js)
 require('./tools-page')(app, { readCookie, escapeHtml });
