@@ -35,7 +35,7 @@ const VORBELEGT = {
     hans: 'nein', lights: 'nein', ruf: 'nein', tik: 'nein', weare: 'nein' },
 };
 
-module.exports = function setupVoctailsLieder(app, { DATA_DIR, escapeHtml }) {
+module.exports = function setupVoctailsLieder(app, { DATA_DIR, escapeHtml, sendeMail }) {
   const esc = escapeHtml;
   const FILE = path.join(DATA_DIR, 'voctails-lieder.json');
   let db = { eintraege: {} };
@@ -141,6 +141,14 @@ ${name ? songs(name) + `<h2>Noch etwas?</h2><div class="box"><textarea name="not
     try { save(); } catch (e) {
       console.error('voctails-lieder speichern:', e.message);
       return res.status(500).send('Speichern hat nicht geklappt – bitte später noch einmal versuchen.');
+    }
+    // Mail bei jedem Eintrag (Wunsch 30.11.2026)
+    if (sendeMail) {
+      const zeilen = SETS.map(([set, l]) => `${set}\n` + l.map(([id, t]) => `  ${t}: ${wahl[id] ? WAHL[wahl[id]] : '–'}`).join('\n')).join('\n\n');
+      const notiz = db.eintraege[name].notiz;
+      sendeMail(`Voctails-Lieder: ${name} hat eingetragen`,
+        `${name} hat auf www.martinrenner.de/voctailslieder eingetragen${fehlt.length ? ` (${fehlt.length} Lieder ohne Angabe)` : ''}.\n\n${zeilen}\n${notiz ? `\nAnmerkung:\n${notiz}\n` : ''}\nÜbersicht: https://www.martinrenner.de/voctailslieder/ergebnis\n`)
+        .catch((e) => console.error('voctails-lieder Mail:', e.message));
     }
     if (fehlt.length) return back({ name, fehlt: '1' });
     back({ name, danke: '1' });
