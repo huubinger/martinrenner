@@ -969,6 +969,13 @@ require('./voctails-lieder')(app, { DATA_DIR, escapeHtml, sendeMail: async (subj
   await t.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: process.env.CONTACT_TO || loadSettings().email, subject, text });
 } });
 
+// Musicalgala 2027: Liedwünsche aus allen Kreatief-Musicals unter /galas2027 (siehe galas2027.js)
+require('./galas2027')(app, { DATA_DIR, escapeHtml, sendeMail: async (subject, text) => {
+  const t = getMailTransporter();
+  if (!t) return console.error('galas2027: Mailversand nicht konfiguriert');
+  await t.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: process.env.CONTACT_TO || loadSettings().email, subject, text });
+} });
+
 // Tool-Übersicht: Links auf alle eigenen Tools, passwortgeschützt (siehe tools-page.js)
 require('./tools-page')(app, { readCookie, escapeHtml });
 
