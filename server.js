@@ -8,8 +8,12 @@ const sharp = require('sharp');
 const { Readable } = require('stream');
 // Ein Login für Martin über alle Tools (siehe owner-sso.js)
 const { isOwner, ownerSso } = require('./owner-sso');
+const { besucherIp } = require('./besucher-ip');
 
 const app = express();
+// Echte Besucher-IP (X-Real-IP auf Railway, CF-Connecting-IP nur im Notbetrieb) – siehe besucher-ip.js
+// Nur noch HTTPS (HSTS, ein Jahr; nur www, keine Subdomains) – Sicherheitscheck 03.12.2026
+app.use((req, res, next) => { if (process.env.RAILWAY_ENVIRONMENT) res.setHeader('Strict-Transport-Security', 'max-age=31536000'); next(); });
 // Railway-Healthcheck: vor allen Weiterleitungen/Logins, damit ein kaputter Build nicht live geht
 app.get('/healthz', (req, res) => res.type('text').send('ok'));
 const PORT = process.env.PORT || 3000;
@@ -489,7 +493,7 @@ app.use('/skript', (req, res) => {
   }
   ownerSso(req, headers, 'skript');
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 5 * 60 * 1000 }, (up) => {
     const out = {};
@@ -523,7 +527,7 @@ app.use('/buehne', (req, res) => {
   }
   ownerSso(req, headers, 'buehne');
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 5 * 60 * 1000 }, (up) => {
     const out = {};
@@ -554,7 +558,7 @@ const lichtKopf = (req) => {
   }
   headers['x-forwarded-proto'] = 'https';
   headers['x-forwarded-prefix'] = '/licht';
-  headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.socket?.remoteAddress || 'unbekannt';
+  headers['x-forwarded-for'] = besucherIp(req);
   headers['x-licht-client-ip'] = headers['x-forwarded-for']; // für die Login-Sperre je Gerät
   if (process.env.LICHT_PROXY_SECRET) headers['x-proxy-secret'] = process.env.LICHT_PROXY_SECRET; // nur über die Homepage, nicht direkt
   ownerSso(req, headers, 'licht'); // gilt auch für den WebSocket (Upgrade nutzt lichtKopf)
@@ -599,7 +603,7 @@ app.use('/programmheft', (req, res) => {
   }
   ownerSso(req, headers, 'programmheft');
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 5 * 60 * 1000 }, (up) => {
     const out = {};
@@ -632,7 +636,7 @@ app.use('/bewertung', (req, res) => {
   }
   ownerSso(req, headers, 'bewertung');
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 5 * 60 * 1000 }, (up) => {
     const out = {};
@@ -665,7 +669,7 @@ app.use('/tagebuch', (req, res) => {
   }
   ownerSso(req, headers, 'tagebuch');
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 5 * 60 * 1000 }, (up) => {
     const out = {};
@@ -698,7 +702,7 @@ app.use('/kalender', (req, res) => {
   }
   ownerSso(req, headers, 'kalender');
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 2 * 60 * 1000 }, (up) => {
     const out = {};
@@ -726,19 +730,20 @@ app.use('/chorx', (req, res) => {
   if (!CHORX_URL) return res.status(503).send('Chor X Probentool ist nicht eingerichtet.');
   const target = new URL(CHORX_URL + req.url);
   const headers = {};
-  for (const name of ['authorization', 'content-type', 'content-length', 'cookie', 'user-agent', 'accept', 'if-none-match', 'if-modified-since', 'range']) {
+  // origin/sec-fetch-site: Chor X lehnt Schreibzugriffe von fremden Seiten ab; accept-encoding: Bibliotheken gezippt
+  for (const name of ['authorization', 'content-type', 'content-length', 'cookie', 'user-agent', 'accept', 'if-none-match', 'if-modified-since', 'range', 'origin', 'sec-fetch-site', 'accept-encoding']) {
     if (req.headers[name]) headers[name] = req.headers[name];
   }
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   // Das Tool nimmt nur Anfragen mit diesem Schlüssel an; die echte Besucher-IP braucht es für die Passwort-Bremse
   headers['x-chorx-proxy'] = process.env.CHORX_PROXY_SECRET || '';
-  headers['x-chorx-ip'] = req.headers['cf-connecting-ip'] || req.ip || '';
+  headers['x-chorx-ip'] = besucherIp(req);
   ownerSso(req, headers, 'chorx');
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 0 }, (up) => {
     const out = {};
-    for (const name of ['content-type', 'content-length', 'cache-control', 'location', 'etag', 'last-modified', 'content-range', 'accept-ranges', 'content-disposition', 'content-security-policy', 'x-content-type-options']) {
+    for (const name of ['content-type', 'content-length', 'cache-control', 'location', 'etag', 'last-modified', 'content-range', 'accept-ranges', 'content-disposition', 'content-security-policy', 'x-content-type-options', 'referrer-policy', 'x-frame-options', 'permissions-policy', 'content-encoding', 'vary']) {
       if (up.headers[name]) out[name] = up.headers[name];
     }
     if (up.headers['set-cookie']) out['set-cookie'] = up.headers['set-cookie'].map((c) => c.replace(/;\s*Path=\/(?=;|$)/i, '; Path=/chorx'));
@@ -771,7 +776,7 @@ app.use('/buero', (req, res) => {
   }
   ownerSso(req, headers, 'buero');
   headers['x-forwarded-proto'] = 'https';
-  if (req.headers['cf-connecting-ip'] || req.ip) headers['x-forwarded-for'] = req.headers['cf-connecting-ip'] || req.ip;
+  headers['x-forwarded-for'] = besucherIp(req);
   const client = target.protocol === 'https:' ? require('https') : require('http');
   const upstream = client.request(target, { method: req.method, headers, timeout: 10 * 60 * 1000 }, (up) => {
     const out = {};
@@ -859,7 +864,7 @@ function sendMusicalsLogin(res, error, status = 401) {
 }
 
 app.post('/musicals/login', (req, res) => {
-  const ip = req.headers['cf-connecting-ip'] || req.ip;
+  const ip = besucherIp(req);
   const now = Date.now();
   const attempts = (musicalsFailedLogins.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
   if (attempts.length >= 10) return sendMusicalsLogin(res, 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.', 429);
@@ -2228,7 +2233,7 @@ const CHOERLE_LOGIN_WINDOW_MS = 10 * 60 * 1000;
 
 app.post('/api/choerle/login', (req, res) => {
   // Hinter Cloudflare/Railway ist req.ip nur die Proxy-Adresse.
-  const ip = req.headers['cf-connecting-ip'] || req.ip;
+  const ip = besucherIp(req);
   const now = Date.now();
   const attempts = (choerleFailedLogins.get(ip) || []).filter((t) => now - t < CHOERLE_LOGIN_WINDOW_MS);
   if (attempts.length >= 10) {
@@ -2357,7 +2362,7 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 app.post('/api/choerle/sync/new', requireChoerleAccess, (req, res) => {
-  const key = 'new:' + (req.headers['cf-connecting-ip'] || req.ip);
+  const key = 'new:' + besucherIp(req);
   if (choerleLimited(key, 20, 60 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Zu viele Anfragen, bitte später erneut versuchen.' });
   choerleHit(key);
   let code;
@@ -2372,7 +2377,7 @@ app.post('/api/choerle/sync/new', requireChoerleAccess, (req, res) => {
 
 // Abgleich: Server übernimmt neuere Einträge und liefert den zusammengeführten Stand zurück
 app.post('/api/choerle/sync', requireChoerleAccess, (req, res) => {
-  const key = 'code:' + (req.headers['cf-connecting-ip'] || req.ip);
+  const key = 'code:' + besucherIp(req);
   if (choerleLimited(key, 10, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Zu viele falsche Codes. Bitte in 15 Minuten erneut versuchen.' });
   const user = choerleSync.users[choerleCodeKey((req.body || {}).code)];
   if (!user) {

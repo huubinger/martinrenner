@@ -5,6 +5,7 @@
 // Gespeichert wird in DATA_DIR/balkonkraftwerk.json: Messpunkte der letzten 60 Tage + Tageserträge dauerhaft.
 // Tageserträge kommen aus dem Gesamtzähler, weil der Tageszähler des Wechselrichters ohne Uhrzeit nicht zurückgesetzt wird.
 // Tage ohne Messung (niemand zu Hause) bekommen den Ertrag der Lücke gleichmäßig verteilt und gelten als geschätzt.
+const { besucherIp } = require('./besucher-ip');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -131,7 +132,7 @@ module.exports = function setupBalkonkraftwerk(app, { DATA_DIR, readCookie }) {
   });
 
   app.post('/balkonkraftwerk/login', (req, res) => {
-    const ip = req.headers['cf-connecting-ip'] || req.ip;
+    const ip = besucherIp(req);
     const now = Date.now();
     const tries = (failed.get(ip) || []).filter((x) => now - x < 10 * 60e3);
     if (tries.length >= 10) return res.status(429).send(loginPage('Zu viele Versuche. Bitte später erneut probieren.'));

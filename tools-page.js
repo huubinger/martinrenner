@@ -2,6 +2,7 @@
 // Tool-Übersicht unter /tools: Links auf alle eigenen Tools, hinter einem Passwort (TOOLS_PASSWORD, nur als Railway-Variable).
 // Neue Tools hier in TOOLS eintragen – die Seite baut sich daraus auf.
 // img = Icon public/tool-icons/<img>.webp (Kling-Icons, Quelle ~/Dropbox/Claude/Projekte/Werkzeuge/Tool-Icons).
+const { besucherIp } = require('./besucher-ip');
 const crypto = require('crypto');
 const { isOwner, setOwnerCookie, clearOwnerCookie } = require('./owner-sso');
 
@@ -58,7 +59,7 @@ module.exports = function setupToolsPage(app, { readCookie, escapeHtml }) {
   app.post('/tools/login', (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!PASSWORD) return res.status(503).send(loginPage('Die Tool-Übersicht ist nicht eingerichtet.'));
-    const ip = req.headers['cf-connecting-ip'] || req.ip;
+    const ip = besucherIp(req);
     const now = Date.now();
     const tries = (failed.get(ip) || []).filter((x) => now - x < 10 * 60e3);
     if (tries.length >= 10) return res.status(429).send(loginPage('Zu viele Versuche. Bitte später erneut probieren.'));

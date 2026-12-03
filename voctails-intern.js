@@ -5,6 +5,7 @@
 // App-Ordner sieht. Noten-PDFs optional über einen zweiten Freigabelink (VOCTAILS_NOTEN_LINK).
 // Sängerinnen und Sänger samt Register (aus Konzertmeister) stehen in DATA_DIR/voctails-members.json
 // und lassen sich im Admin-Bereich pflegen.
+const { besucherIp } = require('./besucher-ip');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -170,7 +171,7 @@ module.exports = function setupVoctailsIntern(app, deps) {
 
   const failedLogins = new Map();
   app.post('/api/voctails/login', (req, res) => {
-    const ip = req.headers['cf-connecting-ip'] || req.ip;
+    const ip = besucherIp(req);
     const now = Date.now();
     const attempts = (failedLogins.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
     if (attempts.length >= 10) return res.status(429).json({ ok: false, error: 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.' });
@@ -357,7 +358,7 @@ module.exports = function setupVoctailsIntern(app, deps) {
   }
 
   app.post('/api/voctails/leiter-login', requireAccess, (req, res) => {
-    const ip = 'leiter:' + (req.headers['cf-connecting-ip'] || req.ip);
+    const ip = 'leiter:' + (besucherIp(req));
     const now = Date.now();
     const attempts = (failedLogins.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
     if (attempts.length >= 10) return res.status(429).json({ ok: false, error: 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.' });
@@ -625,7 +626,7 @@ module.exports = function setupVoctailsIntern(app, deps) {
   }, 10 * 60 * 1000).unref();
 
   app.post('/api/voctails/sync/new', requireAccess, (req, res) => {
-    const key = 'new:' + (req.headers['cf-connecting-ip'] || req.ip);
+    const key = 'new:' + (besucherIp(req));
     if (limited(key, 20, 60 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Zu viele Anfragen, bitte später erneut versuchen.' });
     hit(key);
     let code;
@@ -639,7 +640,7 @@ module.exports = function setupVoctailsIntern(app, deps) {
   });
 
   app.post('/api/voctails/sync', requireAccess, (req, res) => {
-    const key = 'code:' + (req.headers['cf-connecting-ip'] || req.ip);
+    const key = 'code:' + (besucherIp(req));
     if (limited(key, 10, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Zu viele falsche Codes. Bitte in 15 Minuten erneut versuchen.' });
     const user = sync.users[codeKey((req.body || {}).code)];
     if (!user) {
