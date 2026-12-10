@@ -197,29 +197,111 @@ ${aktiv || neu ? `<script>${SKRIPT}</script>` : ''}`));
     res.set('X-Robots-Tag', 'noindex');
     const E = db.eintraege;
     const leute = Object.keys(E).sort((a, b) => a.localeCompare(b, 'de'));
+    const lieder = (n) => (E[n].lieder || []).filter((id) => LIED[id]);
     const proLied = {};
-    for (const n of leute) for (const id of E[n].lieder || []) if (LIED[id]) (proLied[id] ||= []).push(n);
-    // Anmerkungen gehören zur Person – bei jedem ihrer Lieder mit Namen anzeigen
-    const anm = (namen) => namen.filter((n) => E[n].notiz).map((n) => `<p class="anm"><b>${esc(n)}:</b> ${esc(E[n].notiz)}</p>`).join('');
-    const rows = MUSICALS.map(([mid, titel, jahr, lieder]) => {
-      const r = lieder.map((_, i) => `${mid}-${i + 1}`).filter((id) => proLied[id]).sort((a, b) => proLied[b].length - proLied[a].length)
-        .map((id) => `<tr><td>${esc(LIED[id].titel)}${LIED[id].interpret ? `<div class="l">${esc(LIED[id].interpret)}</div>` : ''}</td><td class="n">${proLied[id].length}</td><td>${esc(proLied[id].join(', '))}</td><td>${anm(proLied[id])}</td></tr>`).join('');
-      return r ? `<tr class="m"><td colspan="4">${esc(titel)} ${jahr}</td></tr>${r}` : '';
+    for (const n of leute) for (const id of lieder(n)) (proLied[id] ||= []).push(n);
+    // Person mit ihrer Anmerkung direkt daneben – so sieht man sofort, von wem sie ist
+    const person = (n) => `<div class="p"><span class="name">${esc(n)}</span>${E[n].notiz ? `<span class="notiz">${esc(E[n].notiz)}</span>` : ''}</div>`;
+    const anz = (k, farbe = true) => `<div class="anz"><span class="${farbe && k > 1 ? 'mehr' : ''}" title="${k} ${k === 1 ? 'Wunsch' : 'Wünsche'}">${k}</span></div>`;
+    const zeile = (titel, unter, namen) => `<div class="z"><div class="t"><b>${esc(titel)}</b>${unter ? `<span class="l">${esc(unter)}</span>` : ''}</div>${anz(namen.length)}<div class="wer">${namen.map(person).join('')}</div></div>`;
+    const kopf = (a, b, c) => `<div class="z k"><div>${a}</div><div class="anz">${b}</div><div>${c}</div></div>`;
+
+    let summeWuensche = 0;
+    const musicals = MUSICALS.map(([mid, titel, jahr, ls]) => {
+      const ids = ls.map((_, i) => `${mid}-${i + 1}`).filter((id) => proLied[id])
+        .sort((a, b) => proLied[b].length - proLied[a].length || LIED[a].titel.localeCompare(LIED[b].titel, 'de'));
+      if (!ids.length) return '';
+      const w = ids.reduce((s, id) => s + proLied[id].length, 0);
+      summeWuensche += w;
+      return `<section class="karte"><h3>${esc(titel)} <span class="j">${jahr}</span><span class="info">${ids.length} ${ids.length === 1 ? 'Lied' : 'Lieder'} · ${w} ${w === 1 ? 'Wunsch' : 'Wünsche'}</span></h3>
+${kopf('Lied', 'Anz.', 'Wer · Anmerkung')}${ids.map((id) => zeile(LIED[id].titel, LIED[id].interpret, proLied[id])).join('')}</section>`;
     }).join('');
-    const frei = leute.flatMap((n) => (E[n].frei || []).map((f) => `<tr><td>${esc(f)}</td><td>${esc(n)}</td><td>${anm([n])}</td></tr>`)).join('');
-    const notizen = leute.filter((n) => E[n].notiz && !(E[n].lieder || []).some((id) => LIED[id]) && !(E[n].frei || []).length).map((n) => `<p><b>${esc(n)}:</b> ${esc(E[n].notiz)}</p>`).join('');
+
+    const freiMap = new Map();
+    for (const n of leute) for (const f of E[n].frei || []) {
+      const key = f.toLocaleLowerCase('de');
+      if (!freiMap.has(key)) freiMap.set(key, { titel: f, namen: [] });
+      freiMap.get(key).namen.push(n);
+    }
+    const frei = [...freiMap.values()].sort((a, b) => b.namen.length - a.namen.length || a.titel.localeCompare(b.titel, 'de'));
+    summeWuensche += frei.reduce((s, f) => s + f.namen.length, 0);
+
+    const ohneLied = leute.filter((n) => E[n].notiz && !lieder(n).length && !(E[n].frei || []).length);
     const fehlen = namensliste().filter((n) => !E[n]);
-    const proPerson = leute.map((n) => `<tr><td class="n">${esc(n)}</td><td class="n">${(E[n].lieder || []).length + (E[n].frei || []).length}</td><td>${
-      esc([...(E[n].lieder || []).filter((id) => LIED[id]).map((id) => LIED[id].titel), ...(E[n].frei || [])].join(', '))}</td><td>${anm([n])}</td></tr>`).join('');
-    res.send(page('Musicalgala 2027 – Liedwünsche', `
+    const mehrfach = Object.values(proLied).filter((v) => v.length > 1).length;
+
+    const proPerson = leute.map((n) => {
+      const ls = [...lieder(n).map((id) => [LIED[id].titel, MTITEL[LIED[id].mid]]), ...(E[n].frei || []).map((f) => [f, 'eigener Wunsch'])];
+      return `<div class="z pz"><div class="t"><b>${esc(n)}</b></div>${anz(ls.length, false)}<div class="wer">${
+        ls.length ? `<div class="chips">${ls.map(([t, u]) => `<span class="chip" title="${esc(u)}">${esc(t)}<small>${esc(u)}</small></span>`).join('')}</div>` : '<span class="l">keine Lieder</span>'}${
+        E[n].notiz ? `<span class="notiz">${esc(E[n].notiz)}</span>` : ''}</div></div>`;
+    }).join('');
+
+    const CSS_E = `
+  .wrap,main{max-width:1060px}
+  .kacheln{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .kachel{background:#25262d;border-radius:10px;padding:10px 16px;min-width:120px}
+  .kachel b{display:block;font-size:26px;line-height:1.1;color:#fff}
+  .kachel span{font-size:13px;color:#b9bcc4}
+  details.fehlt{margin-top:14px;color:#d3d6dc;font-size:14px}
+  details.fehlt summary{cursor:pointer;font-weight:600}
+  details.fehlt .chips{margin-top:8px}
+  details.fehlt .chip{background:#25262d;border-color:#3a3c45;color:#e6e7ea}
+  nav.spr{position:sticky;top:0;z-index:3;background:#f6f7f9ee;backdrop-filter:blur(6px);padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+  nav.spr a{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 12px}
+  nav.spr a:hover{border-color:var(--akz);color:var(--akz)}
+  h2{scroll-margin-top:60px;margin-top:30px}
+  h2 small{font-size:14px;font-weight:400;color:var(--mut);margin-left:6px}
+  .karte{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+  .karte h3{margin:0;padding:12px 16px;font-size:17px;background:#16171c;color:#fff;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .karte h3 .j{color:#ff9cc4;font-weight:600}
+  .karte h3 .info{margin-left:auto;font-size:13px;font-weight:400;color:#b9bcc4}
+  .z{display:grid;grid-template-columns:minmax(0,5fr) 56px minmax(0,8fr);gap:0 14px;padding:11px 16px;border-top:1px solid #eef0f3;align-items:start}
+  .z:nth-of-type(odd):not(.k){background:#fafbfc}
+  .z.k{background:#f1f2f5;border-top:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:7px 16px}
+  .z .t b{display:block;font-weight:650;line-height:1.3}
+  .z .t .l{display:block;margin-top:1px}
+  .anz{text-align:center}
+  .anz span{display:inline-block;min-width:28px;padding:2px 8px;border-radius:99px;background:#eef0f3;font-weight:700;font-size:14px}
+  .anz span.mehr{background:var(--akz);color:#fff}
+  .wer{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .p{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+  .name{font-weight:500;white-space:nowrap;min-width:190px}
+  .pz .name{min-width:0}
+  .notiz{display:block;flex:1 1 260px;font-size:14px;line-height:1.4;color:#3d4048;background:#fbf3f6;border-left:3px solid var(--akz);border-radius:0 6px 6px 0;padding:4px 10px;white-space:pre-line;overflow-wrap:anywhere}
+  .pz .notiz{flex:none;margin-top:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{display:inline-flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;line-height:1.25;font-weight:600}
+  .chip small{font-weight:400;font-size:12px;color:var(--mut)}
+  .leerz{padding:14px 16px;color:var(--mut)}
+  .csv{display:inline-block;margin-top:18px;font-weight:600;color:var(--akz)}
+  @media (max-width:640px){
+    .z{grid-template-columns:minmax(0,1fr) 44px;gap:6px 10px;padding:11px 12px}
+    .z .wer{grid-column:1/-1}
+    .z.k{display:none}
+    .karte h3 .info{margin-left:0;width:100%}
+    .name{min-width:0}
+    .z .wer{border-left:2px solid #e6e8ec;padding-left:10px}
+    nav.spr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    nav.spr a{white-space:nowrap}
+    h1{font-size:24px}
+  }`;
+
+    res.send(page('Musicalgala 2027 – Liedwünsche', `<style>${CSS_E}</style>
 <header><div class="wrap"><small>Musicalgala 2027 · nur für Martin</small><h1>Liedwünsche</h1>
-<p>${leute.length} Einträge${fehlen.length ? ` · noch nicht eingetragen (${fehlen.length}): ${esc(fehlen.join(', '))}` : ''}</p></div></header>
-<style>.anm{margin:0 0 .35em;font-size:.92em}.anm:last-child{margin:0}</style>
-<main><h2>Nach Liedern</h2><div style="overflow-x:auto"><table><tr><th>Lied</th><th>Anzahl</th><th>Wer</th><th>Anmerkungen</th></tr>${rows || '<tr><td colspan="4">Noch keine Wünsche.</td></tr>'}</table></div>
-${frei ? `<h2>Eigene Wünsche (nicht in der Liste)</h2><table><tr><th>Lied</th><th>Wer</th><th>Anmerkungen</th></tr>${frei}</table>` : ''}
-${notizen ? '<h2>Anmerkungen ohne Lied</h2><div class="box">' + notizen + '</div>' : ''}
-<h2>Nach Personen</h2><div style="overflow-x:auto"><table><tr><th>Name</th><th>Lieder</th><th>Wünsche</th><th>Anmerkungen</th></tr>${proPerson}</table></div>
-<p><a href="/galas2027/ergebnis.csv">Liste als Excel-Datei (CSV) herunterladen</a></p></main>`));
+<div class="kacheln"><div class="kachel"><b>${leute.length}</b><span>Personen eingetragen</span></div>
+<div class="kachel"><b>${summeWuensche}</b><span>Liedwünsche</span></div>
+<div class="kachel"><b>${mehrfach}</b><span>Lieder mehrfach gewünscht</span></div>
+<div class="kachel"><b>${fehlen.length}</b><span>fehlen noch</span></div></div>
+${fehlen.length ? `<details class="fehlt"><summary>Noch nicht eingetragen (${fehlen.length})</summary><div class="chips">${fehlen.map((n) => `<span class="chip">${esc(n)}</span>`).join('')}</div></details>` : ''}
+</div></header>
+<main><nav class="spr"><a href="#lieder">Nach Liedern</a>${frei.length ? '<a href="#eigene">Eigene Wünsche</a>' : ''}${ohneLied.length ? '<a href="#ohne">Anmerkungen ohne Lied</a>' : ''}<a href="#personen">Nach Personen</a><a href="/galas2027/ergebnis.csv">CSV ↓</a></nav>
+<h2 id="lieder">Nach Liedern <small>sortiert nach Musical, darin nach Anzahl · <span style="color:var(--akz);font-weight:700">●</span> = mehrfach gewünscht</small></h2>
+${musicals || '<div class="karte"><div class="leerz">Noch keine Wünsche.</div></div>'}
+${frei.length ? `<h2 id="eigene">Eigene Wünsche <small>nicht in der Liederliste</small></h2><section class="karte">${kopf('Lied', 'Anz.', 'Wer · Anmerkung')}${frei.map((f) => zeile(f.titel, '', f.namen)).join('')}</section>` : ''}
+${ohneLied.length ? `<h2 id="ohne">Anmerkungen ohne Lied</h2><section class="karte">${ohneLied.map((n) => `<div class="z pz"><div class="t"><b>${esc(n)}</b></div><div class="anz"></div><div class="wer"><span class="notiz">${esc(E[n].notiz)}</span></div></div>`).join('')}</section>` : ''}
+<h2 id="personen">Nach Personen</h2><section class="karte">${kopf('Name', 'Anz.', 'Lieder · Anmerkung')}${proPerson || '<div class="leerz">Noch keine Einträge.</div>'}</section>
+<a class="csv" href="/galas2027/ergebnis.csv">Liste als Excel-Datei (CSV) herunterladen</a></main>`));
   });
 
   // Liste „wer hat sich was gewünscht“ als CSV (Semikolon, UTF-8 mit BOM → öffnet direkt in Excel)
