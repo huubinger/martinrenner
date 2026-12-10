@@ -81,7 +81,14 @@ body.vollbild-an{overflow:hidden}
 .kontakt{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .kontakt .t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
 .kontakt .p{display:flex;gap:10px;align-items:center;margin-top:8px}
-.kontakt img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#f3eee7}
+.kontakt img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#f3eee7;cursor:zoom-in;transition:transform .15s,box-shadow .15s}
+.kontakt img:hover{transform:scale(1.08);box-shadow:0 0 0 2px var(--accent)}
+.lupe{position:fixed;inset:0;z-index:1000;background:rgba(20,12,6,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:zoom-out;padding:24px;animation:lupeAn .15s}
+.lupe img{max-width:min(600px,92vw);max-height:78vh;border-radius:16px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
+.lupe .cap{color:#fff;font-size:16px;font-weight:700;text-align:center}
+.lupe .cap a{display:block;color:#f3c7b8;font-size:14px;font-weight:500;text-decoration:none;margin-top:3px}
+.lupe .x{position:absolute;right:16px;top:12px;border:0;background:none;color:#fff;font-size:32px;cursor:pointer;line-height:1}
+@keyframes lupeAn{from{opacity:0}}
 .kontakt b{display:block;font-size:14px;font-weight:700;line-height:1.25}
 .kontakt a{font-size:13px;color:var(--accent-dark);text-decoration:none;word-break:break-all}
 .kontakt a:hover{text-decoration:underline}
@@ -311,7 +318,7 @@ function kontakt(a) {
   return `<div class="kontakt"><div class="t">Ansprechpartner</div>${ps.map(p => {
     const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(p.mail || '') ? p.mail : '';
     const foto = /^bilder\/[\w.-]+\.(jpe?g|png|webp)$/i.test(p.foto || '') ? p.foto : '';
-    return `<div class="p">${foto ? `<img src="${esc(foto)}" alt="${esc(p.name)}" loading="lazy">` : ''}<div><b>${esc(p.name)}</b>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div></div>`;
+    return `<div class="p">${foto ? `<img src="${esc(foto)}" alt="${esc(p.name)}" title="Foto vergrößern" loading="lazy" data-mail="${esc(mail)}">` : ''}<div><b>${esc(p.name)}</b>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div></div>`;
   }).join('')}</div>`;
 }
 function inhalt(a) {
@@ -353,6 +360,7 @@ function zeige(a, fest = false) {
   if (fest) merkeHash(a);
   info.innerHTML = inhalt(a);
   info.querySelector('.zu').onclick = e => { e.stopPropagation(); schliesse(true); };
+  info.querySelectorAll('.kontakt img').forEach(img => img.onclick = e => { e.stopPropagation(); if (aktiv) zeige(aktiv, true); lupe(img); });
   Object.values(landEl).forEach(p => p.classList.remove('an'));
   if (landEl[a.bundesland]) landEl[a.bundesland].classList.add('an');
   labEl.forEach((lab, b) => lab.classList.toggle('an', b === a || vb.w < VOLL.w * .5));
@@ -374,6 +382,14 @@ function hoverOK() { return matchMedia('(hover:hover) and (min-width:901px)').ma
 function spaeterZu() { clearTimeout(zuTimer); zuTimer = setTimeout(() => schliesse(), 280); }
 info.addEventListener('mouseenter', () => clearTimeout(zuTimer));
 info.addEventListener('mouseleave', spaeterZu);
+function lupe(img) {
+  const d = document.createElement('div'); d.className = 'lupe';
+  const mail = img.dataset.mail;
+  d.innerHTML = `<button class="x" aria-label="Schließen">×</button><img src="${esc(img.getAttribute('src'))}" alt="${esc(img.alt)}"><div class="cap">${esc(img.alt)}${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div>`;
+  d.onclick = e => { if (e.target.tagName !== 'A') { e.stopPropagation(); d.remove(); } };
+  (document.fullscreenElement || document.body).appendChild(d);
+}
+document.addEventListener('keydown', e => { const l = document.querySelector('.lupe'); if (l && e.key === 'Escape') { l.remove(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') schliesse(true); });
 
 // Liste + Suche + Filter
