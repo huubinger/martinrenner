@@ -46,7 +46,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;padding:16p
 .pin.aus{opacity:.15;pointer-events:none}
 .pin .nr{fill:#fff;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .pin .gesichter image{pointer-events:none}
-.pin .gesichter .mehr{font-size:8px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:2.5px}
+.pfeil line{stroke:var(--accent);stroke-width:1.8;vector-effect:non-scaling-stroke;opacity:.85}
+.pfeil polygon{fill:var(--accent)}
+.pfeil.r1 line{stroke:var(--r1)}.pfeil.r1 polygon{fill:var(--r1)}
+.pfeil.aus{opacity:.15}
+.pin .gesichter .mehr{font-size:11px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:2.5px}
 .legende i.g{background:#9aa6b5;box-shadow:0 0 0 1.5px #fff,6px 0 0 0 #c9b39a,6px 0 0 1.5px #fff;margin-right:12px}
 .pinlabel{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round;pointer-events:none;opacity:0;transition:opacity .2s}
 .pinlabel.an{opacity:1}
@@ -230,7 +234,9 @@ D.laender.forEach(l => {
 });
 
 // Pins
-const pinEl = new Map(), labEl = new Map(), gesEl = new Map();
+const pinEl = new Map(), labEl = new Map(), gesEl = new Map(), pfeilEl = new Map();
+// Pfeile von verschobenen Punkten zum genauen Ort (liegen unter den Punkten)
+const gPfeile = el('g', { id: 'gPfeile' }); gP.parentNode.insertBefore(gPfeile, gP);
 // runder Ausschnitt für die Mini-Fotos (Foto-Stapel unter dem Ortsnamen)
 el('circle', { cx: .5, cy: .5, r: .5 }, el('clipPath', { id: 'kreis', clipPathUnits: 'objectBoundingBox' }, el('defs', {}, svg)));
 akteure.forEach(a => {
@@ -240,6 +246,8 @@ akteure.forEach(a => {
   const t = el('text', { class: 'nr', x: a.x, y: a.y + .5, 'font-size': 10 }, g); t.textContent = a.nr;
   el('circle', { class: 'treffer', cx: a.x, cy: a.y, r: 13 }, g);
   gP.appendChild(g); pinEl.set(a, g);
+  const pf = el('g', { class: 'pfeil r' + a.runde }, gPfeile);
+  el('line', {}, pf); el('polygon', {}, pf); pfeilEl.set(a, pf);
   const lab = el('text', { class: 'pinlabel', x: a.x + 16, y: a.y + 4, 'font-size': 13 }, gLab); lab.textContent = a.ort;
   labEl.set(a, lab);
   g.addEventListener('mouseenter', () => { if (hoverOK()) zeige(a); });
@@ -251,15 +259,66 @@ akteure.forEach(a => {
 // Zoom / Verschieben über viewBox
 const VOLL = { x: -20, y: -20, w: D.w + 40, h: D.h + 40 };
 let vb = { ...VOLL };
+// Überlappende Punkte auseinanderschieben (in Bildschirmpunkten, abhängig von der Zoomstufe).
+// Jeder Punkt belegt einen Kasten: Kreis, bei sichtbaren Ortsnamen auch der Name, bei Fotos der Foto-Stapel.
+// Verschobene Punkte bekommen einen Pfeil zum genauen Ort. Ergebnis je Zoomstufe zwischengespeichert.
+let layoutKey = null, layoutPos = null, labBreite = null;
+function entzerre(s, mitNamen) {
+  const key = s.toFixed(6) + (mitNamen ? 'n' : '') + gesEl.size;
+  if (key === layoutKey) return layoutPos;
+  if (!labBreite) labBreite = new Map(akteure.map(a => { const l = labEl.get(a); return [a, l.getComputedTextLength() * 12.5 / (+l.getAttribute('font-size') || 12.5)]; }));
+  const box = akteure.map(a => ({
+    l: 13, t: 13,
+    r: mitNamen ? 17 + labBreite.get(a) : 13,
+    b: gesEl.has(a) ? 31 : 13,
+  }));
+  const P = akteure.map(a => ({ x: a.x / s, y: a.y / s }));
+  const Q = P.map(p => ({ ...p }));
+  const LUFT = 3;
+  const stoss = (zurueck) => {
+    let bewegt = false;
+    for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++) {
+      const A = Q[i], B = Q[j], a = box[i], b = box[j];
+      const ox = Math.min(A.x + a.r, B.x + b.r) - Math.max(A.x - a.l, B.x - b.l) + LUFT;
+      const oy = Math.min(A.y + a.b, B.y + b.b) - Math.max(A.y - a.t, B.y - b.t) + LUFT;
+      if (ox <= 0 || oy <= 0) continue;
+      bewegt = true;
+      if (oy <= ox) { const sg = (B.y > A.y || (B.y === A.y && j % 2)) ? 1 : -1; A.y -= sg * oy / 2; B.y += sg * oy / 2; }
+      else { const sg = B.x >= A.x ? 1 : -1; A.x -= sg * ox / 2; B.x += sg * ox / 2; }
+    }
+    if (zurueck) Q.forEach((q, i) => { q.x += (P[i].x - q.x) * .02; q.y += (P[i].y - q.y) * .02; });
+    return bewegt;
+  };
+  for (let it = 0; it < 150 && stoss(true); it++);
+  // Verschobene Punkte mindestens so weit abrücken, dass der Pfeil sichtbar ist
+  const MIN = 24;
+  Q.forEach((q, i) => { const dx = q.x - P[i].x, dy = q.y - P[i].y, d = Math.hypot(dx, dy); if (d > 1.5 && d < MIN) { q.x = P[i].x + dx / d * MIN; q.y = P[i].y + dy / d * MIN; } });
+  for (let it = 0; it < 60 && stoss(false); it++);
+  layoutKey = key; layoutPos = new Map(akteure.map((a, i) => [a, { x: Q[i].x * s, y: Q[i].y * s }]));
+  return layoutPos;
+}
 const setzeVB = () => {
   svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   const box = svg.getBoundingClientRect();
   const s = Math.max(vb.w / box.width, vb.h / box.height); // SVG-Einheiten pro Bildschirmpixel
+  const L = entzerre(s, vb.w < VOLL.w * .5);
   pinEl.forEach((g, a) => {
+    const q = L.get(a);
+    [0, 1, 3].forEach(i => { g.children[i].setAttribute('cx', q.x); g.children[i].setAttribute('cy', q.y); });
+    g.children[2].setAttribute('x', q.x); g.children[2].setAttribute('y', q.y + .5 * s);
     g.children[0].setAttribute('r', 20 * s); g.children[1].setAttribute('r', 10.5 * s); g.children[3].setAttribute('r', 13 * s);
     g.children[2].setAttribute('font-size', (a.nr > 9 ? 9.5 : 10.5) * s);
-    const ge = gesEl.get(a); if (ge) ge.setAttribute('transform', `translate(${a.x} ${a.y}) scale(${s})`);
-    const lab = labEl.get(a); lab.setAttribute('font-size', 12.5 * s); lab.setAttribute('x', a.x + 15 * s); lab.setAttribute('y', a.y + 4.5 * s); lab.setAttribute('stroke-width', 3.5 * s);
+    const ge = gesEl.get(a); if (ge) ge.setAttribute('transform', `translate(${q.x} ${q.y}) scale(${s})`);
+    const lab = labEl.get(a); lab.setAttribute('font-size', 12.5 * s); lab.setAttribute('x', q.x + 15 * s); lab.setAttribute('y', q.y + 4.5 * s); lab.setAttribute('stroke-width', 3.5 * s);
+    // Pfeil vom Kreisrand zum genauen Ort, wenn der Punkt verschoben ist
+    const pf = pfeilEl.get(a), dx = a.x - q.x, dy = a.y - q.y, d = Math.hypot(dx, dy) / s;
+    pf.style.display = d > 18 ? '' : 'none';
+    if (d > 18) {
+      const ux = dx / (d * s), uy = dy / (d * s), spitze = 7 * s, breit = 3.8 * s;
+      const sx = q.x + ux * 11.5 * s, sy = q.y + uy * 11.5 * s, bx = a.x - ux * spitze, by = a.y - uy * spitze;
+      const l = pf.children[0]; l.setAttribute('x1', sx); l.setAttribute('y1', sy); l.setAttribute('x2', bx); l.setAttribute('y2', by);
+      pf.children[1].setAttribute('points', `${a.x},${a.y} ${bx - uy * breit},${by + ux * breit} ${bx + uy * breit},${by - ux * breit}`);
+    }
   });
   gN.style.opacity = vb.w < VOLL.w * .55 ? 0 : 1;
   gN.querySelectorAll('text').forEach(t => t.setAttribute('font-size', 11 * s));
@@ -375,11 +434,11 @@ function zeichneGesichter() {
     if (!fotos.length) return;
     const g = el('g', { class: 'gesichter' }, pinEl.get(a));
     fotos.slice(0, 3).forEach((f, k) => {
-      const x = 20 + k * 10, y = 14, r = 6;
-      el('circle', { cx: x, cy: y, r: r + 1.4, fill: '#fff' }, g);
+      const r = 10, x = 12 + k * 17, y = 19;
+      el('circle', { cx: x, cy: y, r: r + 1.5, fill: '#fff' }, g);
       el('image', { href: f, x: x - r, y: y - r, width: 2 * r, height: 2 * r, 'clip-path': 'url(#kreis)', preserveAspectRatio: 'xMidYMid slice' }, g);
     });
-    if (fotos.length > 3) { const t = el('text', { class: 'mehr', x: 20 + 3 * 10 - 2.5, y: 17 }, g); t.textContent = '+' + (fotos.length - 3); }
+    if (fotos.length > 3) { const t = el('text', { class: 'mehr', x: 12 + 3 * 17 - 6, y: 23 }, g); t.textContent = '+' + (fotos.length - 3); }
     gesEl.set(a, g);
   });
   setzeVB();
@@ -563,7 +622,7 @@ function filtern() {
   liste.innerHTML = '';
   const treffer = akteure.filter(passt);
   if (aktiv && !treffer.includes(aktiv)) schliesse(true);
-  akteure.forEach(a => pinEl.get(a).classList.toggle('aus', !treffer.includes(a)));
+  akteure.forEach(a => { pinEl.get(a).classList.toggle('aus', !treffer.includes(a)); pfeilEl.get(a).classList.toggle('aus', !treffer.includes(a)); });
   if (!treffer.length) { liste.innerHTML = '<div class="leer">Keine Treffer.</div>'; return; }
   treffer.slice().sort((a, b) => a.ort.localeCompare(b.ort, 'de')).forEach(a => {
     const li = document.createElement('li'); li.dataset.nr = a.nr; li.classList.add('r' + a.runde); if (a === aktiv) li.classList.add('aktiv');
