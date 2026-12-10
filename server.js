@@ -903,6 +903,87 @@ app.use((req, res, next) => {
 });
 app.get(['/musicals', '/musicals/'], (req, res) => res.sendFile(MUSICALS_PAGE));
 
+// --- LOKAL-Landkarte: /lokal-map (statisch in public/lokal-map) ---
+// Seit 10.12.2026 passwortgeschützt (gemeinsames Passwort, Groß-/Kleinschreibung egal).
+// Geschützt sind Seite und daten.js; Cookie „lokalmap_auth“.
+const LOKALMAP_COOKIE = 'lokalmap_auth';
+const LOKALMAP_PASSWORD = String(process.env.LOKALMAP_PASSWORD || 'lokalintern').trim().toLowerCase();
+const LOKALMAP_TOKEN = crypto
+  .createHash('sha256')
+  .update(`lokalmap-v1:${LOKALMAP_PASSWORD}:${process.env.CHOERLE_SECRET || ''}`)
+  .digest('hex');
+const lokalmapFailedLogins = new Map();
+
+function hasLokalmapAccess(req) {
+  if (isOwner(req)) return true;
+  const value = readCookie(req, LOKALMAP_COOKIE);
+  if (!value || value.length !== LOKALMAP_TOKEN.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(value), Buffer.from(LOKALMAP_TOKEN));
+}
+
+function sendLokalmapLogin(res, error, status = 401) {
+  res.status(status).set('Cache-Control', 'no-store').send(`<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>LOKAL-Landkarte</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, -apple-system, sans-serif; background: #f4f1ea; color: #1d2b2f; }
+    .box { max-width: 340px; width: 100%; padding: 2rem 1.5rem; text-align: center; }
+    h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+    p { margin: 0 0 1.2rem; color: #4a5a5e; }
+    form { display: flex; flex-direction: column; gap: .7rem; }
+    input { font: inherit; padding: .75rem 1rem; border-radius: 10px; border: 1px solid #c9c3b6; background: #fff; text-align: center; }
+    button { font: inherit; padding: .75rem 1rem; border: 0; border-radius: 10px; background: #0f6b6f; color: #fff; font-weight: 600; cursor: pointer; }
+    .err { color: #b4441f; font-size: .95rem; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>LOKAL-Landkarte</h1>
+    <p>Bitte gib das Passwort ein.</p>
+    <form method="post" action="/lokal-map/login">
+      <input type="password" name="password" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password" autofocus required>
+      <button type="submit">Weiter</button>
+      ${error ? `<p class="err">${escapeHtml(error)}</p>` : ''}
+    </form>
+  </div>
+</body>
+</html>`);
+}
+
+app.post('/lokal-map/login', (req, res) => {
+  const ip = besucherIp(req);
+  const now = Date.now();
+  const attempts = (lokalmapFailedLogins.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (attempts.length >= 10) return sendLokalmapLogin(res, 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.', 429);
+  if (String((req.body || {}).password || '').trim().toLowerCase() !== LOKALMAP_PASSWORD) {
+    attempts.push(now);
+    lokalmapFailedLogins.set(ip, attempts);
+    return sendLokalmapLogin(res, 'Das Passwort stimmt leider nicht.');
+  }
+  lokalmapFailedLogins.delete(ip);
+  res.cookie(LOKALMAP_COOKIE, LOKALMAP_TOKEN, {
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
+    path: '/',
+  });
+  res.redirect(303, '/lokal-map/');
+});
+
+app.use((req, res, next) => {
+  const isLokalmapPath = req.path === '/lokal-map' || req.path.startsWith('/lokal-map/');
+  if (!isLokalmapPath || hasLokalmapAccess(req)) return next();
+  if (req.method === 'GET' && (req.path === '/lokal-map' || req.path === '/lokal-map/' || req.path === '/lokal-map/index.html')) {
+    return sendLokalmapLogin(res);
+  }
+  return res.status(401).set('Cache-Control', 'no-store').send('Bitte zuerst das Passwort eingeben.');
+});
+
 // --- Voctails: www.martinrenner.de/voctails, auch über voctails.martinrenner.de und (www.)voctails.de ---
 const VOCTAILS_PAGE = path.join(__dirname, 'public', 'voctails', 'index.html');
 // Alte Jimdo-Adressen, damit bestehende Links auf voctails.de weiter funktionieren.
@@ -1530,7 +1611,7 @@ function renderDatenschutzPage(settings) {
     <p><strong>Voctails „Intern“ (www.martinrenner.de/voctails/intern):</strong> Für die Sängerinnen und Sänger der Voctails gibt es einen passwortgeschützten Übe-Player. Die Übe-Tracks und Noten werden serverseitig über die Dropbox-API aus einem freigegebenen Ordner abgerufen; Besucher treten dabei nicht direkt mit Dropbox in Kontakt. Nach Eingabe des gemeinsamen Passworts wird das technisch notwendige Cookie „voctails_auth“ gesetzt (Speicherdauer 365 Tage, keine personenbezogenen Daten). Im Player wählst du deinen Namen aus einer Liste der Mitglieder mit ihrer Stimmlage (Register), damit dir die passenden Tracks angezeigt werden; die Liste ist nur nach Eingabe des Passworts sichtbar und stammt aus der Vereinsverwaltung (Konzertmeister). Deine Auswahl, Tempo-Einstellung, Cues und Schleifen werden im Speicher deines Browsers abgelegt; offline gespeicherte Tracks liegen im Browser-Speicher deines Geräts. Für die Nutzung auf mehreren Geräten gilt der oben beschriebene Sync-Code entsprechend (eigener Code-Speicher, ohne Namen). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b bzw. f DSGVO bzw. § 25 Abs. 2 Nr. 2 TDDDG.</p>
 
     <h2>10. Cookies, lokaler Speicher und Tracking</h2>
-    <p>Diese Website setzt keine Cookies zu Marketing- oder Analysezwecken und keine Analyse- oder Trackingdienste (z. B. Google Analytics) ein. Es werden keine externen Schriftarten, Skripte oder Inhalte von Drittanbietern (z. B. Google Fonts, YouTube, Instagram) eingebunden. Es findet kein Tracking des Nutzerverhaltens statt. Einzige Ausnahmen sind die technisch notwendigen Zugangs-Cookies für den passwortgeschützten Chörle-Bereich (siehe Abschnitt 9) und für die Musical-Übersicht unter www.martinrenner.de/musicals („musicals_auth“, Speicherdauer 365 Tage) sowie für den Voctails-Übe-Player („voctails_auth“, Speicherdauer 365 Tage) und für die interne Tool-Übersicht unter www.martinrenner.de/tools („tools_auth“, Speicherdauer 365 Tage) und für das interne Kamera-Tool unter www.martinrenner.de/kameras („kt_auth“, Speicherdauer 365 Tage); sie werden nur nach Eingabe des jeweiligen Passworts gesetzt, enthalten keine personenbezogenen Daten und dienen ausschließlich der Zugangsfreigabe (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+    <p>Diese Website setzt keine Cookies zu Marketing- oder Analysezwecken und keine Analyse- oder Trackingdienste (z. B. Google Analytics) ein. Es werden keine externen Schriftarten, Skripte oder Inhalte von Drittanbietern (z. B. Google Fonts, YouTube, Instagram) eingebunden. Es findet kein Tracking des Nutzerverhaltens statt. Einzige Ausnahmen sind die technisch notwendigen Zugangs-Cookies für den passwortgeschützten Chörle-Bereich (siehe Abschnitt 9) und für die Musical-Übersicht unter www.martinrenner.de/musicals („musicals_auth“, Speicherdauer 365 Tage) sowie für den Voctails-Übe-Player („voctails_auth“, Speicherdauer 365 Tage) und für die interne Tool-Übersicht unter www.martinrenner.de/tools („tools_auth“, Speicherdauer 365 Tage) und für das interne Kamera-Tool unter www.martinrenner.de/kameras („kt_auth“, Speicherdauer 365 Tage) und für die LOKAL-Landkarte unter www.martinrenner.de/lokal-map („lokalmap_auth“, Speicherdauer 365 Tage); sie werden nur nach Eingabe des jeweiligen Passworts gesetzt, enthalten keine personenbezogenen Daten und dienen ausschließlich der Zugangsfreigabe (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
     <p>Für den Hinweisbanner zu diesem Abschnitt wird eine kleine technische Information im lokalen Speicher deines Browsers (Local Storage, kein Cookie) abgelegt, damit dir der Hinweis nach dem Bestätigen nicht erneut angezeigt wird. Diese Information wird nicht an mich oder Dritte übertragen, enthält keine personenbezogenen Daten und ist rein technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG); eine Einwilligung ist hierfür nicht erforderlich.</p>
     <p>Links zu anderen Websites (z. B. Instagram oder Projektseiten) sind einfache Verweise: Erst wenn du darauf klickst, wird die fremde Seite in einem neuen Tab geöffnet, und es gelten deren Datenschutzhinweise.</p>
 
