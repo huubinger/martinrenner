@@ -63,6 +63,7 @@ body.vollbild-an{overflow:hidden}
 /* Infokarte */
 .info{position:absolute;z-index:10;width:340px;max-width:calc(100% - 24px);background:#fff;border-radius:var(--r);box-shadow:0 24px 60px -16px rgba(30,15,5,.45),0 0 0 1px rgba(0,0,0,.04);padding:18px 18px 16px;opacity:0;transform:translateY(6px) scale(.98);transition:opacity .16s,transform .16s;pointer-events:none}
 .info.an{opacity:1;transform:none;pointer-events:auto}
+@media (min-width:901px){.info{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
 .info .kopf{display:flex;gap:12px;align-items:flex-start}
 .info .badge{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
 .info.r1 .badge{background:var(--r1)}
