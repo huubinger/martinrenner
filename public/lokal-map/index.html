@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
 <title>LOKAL-Landkarte – alle 34 Projektvorhaben im Überblick</title>
 <meta name="description" content="Interaktive Karte aller 34 Projektvorhaben im Programm LOKAL der Kulturstiftung des Bundes und der bpb – mit Kurzporträts, Homepages und Social-Media-Kanälen.">
 <style>
@@ -83,6 +84,32 @@ body.vollbild-an{overflow:hidden}
 .kontakt .p{display:flex;gap:10px;align-items:center;margin-top:8px}
 .kontakt img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#f3eee7;cursor:zoom-in;transition:transform .15s,box-shadow .15s}
 .kontakt img:hover{transform:scale(1.08);box-shadow:0 0 0 2px var(--accent)}
+.kontakt .r{font-size:12.5px;color:var(--muted);line-height:1.3}
+.kontakt .p > div{min-width:0;flex:1}
+.kontakt .ohne{width:44px;height:44px;border-radius:50%;flex:none;background:#f3eee7;display:grid;place-items:center;color:#b09c83;font-weight:800;font-size:15px}
+.kontakt .bearb{flex:none;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:4px 6px;border-radius:6px}
+.kontakt .bearb:hover{background:#f3eee7;color:var(--ink)}
+.kontakt .neu{margin-top:10px;border:1px dashed #cfc3b2;background:none;border-radius:999px;font:inherit;font-size:12.5px;font-weight:650;color:var(--ink);padding:6px 12px;cursor:pointer}
+.kontakt .neu:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.formular{position:fixed;inset:0;z-index:1000;background:rgba(20,12,6,.6);display:flex;align-items:center;justify-content:center;padding:16px;animation:lupeAn .15s}
+.formular form{background:#fff;border-radius:16px;width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow:auto;padding:22px 22px 18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.formular h4{font-size:18px;font-weight:750;line-height:1.25}
+.formular .sub{font-size:13px;color:var(--muted);margin-top:3px}
+.formular .fotowahl{display:flex;gap:14px;align-items:center;margin-top:16px}
+.formular .vorschau{width:84px;height:84px;border-radius:50%;background:#f3eee7 center/cover no-repeat;flex:none;display:grid;place-items:center;color:#b09c83;font-size:12px;text-align:center}
+.formular .fotowahl button,.formular .knoepfe button{font:inherit;font-size:13px;font-weight:650;border-radius:999px;padding:7px 13px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.formular label{display:block;margin-top:12px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.formular input[type=text],.formular input[type=email]{display:block;width:100%;margin-top:5px;font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);outline:none;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:400}
+.formular input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,82,43,.15)}
+.formular .ok{display:flex;gap:8px;align-items:flex-start;text-transform:none;letter-spacing:0;font-weight:400;font-size:12.5px;line-height:1.4;color:#3c3647;margin-top:14px}
+.formular .ok input{margin-top:2px;flex:none}
+.formular .fehler{color:#b4441f;font-size:13px;margin-top:10px;min-height:1em}
+.formular .knoepfe{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.formular .knoepfe .los{background:var(--ink);border-color:var(--ink);color:#fff}
+.formular .knoepfe .los:hover{background:var(--accent);border-color:var(--accent)}
+.formular .knoepfe .weg{margin-right:auto;color:#b4441f;border-color:#f3c7b8}
+.formular button:disabled{opacity:.5;cursor:wait}
+.lupe .cap span{display:block;color:#e9dccd;font-size:14px;font-weight:500;margin-top:2px}
 .lupe{position:fixed;inset:0;z-index:1000;background:rgba(20,12,6,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:zoom-out;padding:24px;animation:lupeAn .15s}
 .lupe img{max-width:min(600px,92vw);max-height:78vh;border-radius:16px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
 .lupe .cap{color:#fff;font-size:16px;font-weight:700;text-align:center}
@@ -312,14 +339,23 @@ const ico = k => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true
 const sicher = u => /^https?:\/\//i.test(u || '') ? u : null;
 
 let aktiv = null, zuTimer = null;
+let KONTAKTE = [], ADMIN = false;
+const KEYS_LS = 'lokalmapKeys';
+const keys = () => { try { return JSON.parse(localStorage.getItem(KEYS_LS)) || {}; } catch { return {}; } };
+const setzeKey = (id, k) => { const o = keys(); if (k) o[id] = k; else delete o[id]; try { localStorage.setItem(KEYS_LS, JSON.stringify(o)); } catch {} };
+const mailOK = m => /^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i.test(m || '') ? m : '';
+const initialen = n => n.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function kontakt(a) {
-  const ps = (a.ansprechpartner || []).filter(p => p && p.name);
-  if (!ps.length) return '';
-  return `<div class="kontakt"><div class="t">Ansprechpartner</div>${ps.map(p => {
-    const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(p.mail || '') ? p.mail : '';
-    const foto = /^bilder\/[\w.-]+\.(jpe?g|png|webp)$/i.test(p.foto || '') ? p.foto : '';
-    return `<div class="p">${foto ? `<img src="${esc(foto)}" alt="${esc(p.name)}" title="Foto vergrößern" loading="lazy" data-mail="${esc(mail)}">` : ''}<div><b>${esc(p.name)}</b>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div></div>`;
-  }).join('')}</div>`;
+  const fest = (a.ansprechpartner || []).filter(p => p && p.name).map(p => ({ ...p, foto: /^bilder\/[\w.-]+\.(jpe?g|png|webp)$/i.test(p.foto || '') ? p.foto : '' }));
+  const dyn = KONTAKTE.filter(k => k.akteur === a.id).map(k => ({ ...k, foto: /^api\/foto\/[a-f0-9]{16}\.jpg\?v=\d+$/.test(k.foto || '') ? k.foto : '', dyn: true }));
+  const ps = [...fest, ...dyn], k = keys();
+  const zeile = p => {
+    const mail = mailOK(p.mail);
+    const bild = p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.name)}" title="Foto vergrößern" loading="lazy" data-mail="${esc(mail)}" data-rolle="${esc(p.rolle || '')}">` : `<span class="ohne">${esc(initialen(p.name))}</span>`;
+    const darf = p.dyn && (ADMIN || k[p.id]);
+    return `<div class="p">${bild}<div><b>${esc(p.name)}</b>${p.rolle ? `<div class="r">${esc(p.rolle)}</div>` : ''}${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div>${darf ? `<button class="bearb" data-id="${esc(p.id)}">Bearbeiten</button>` : ''}</div>`;
+  };
+  return `<div class="kontakt"><div class="t">Ansprechpartner</div>${ps.map(zeile).join('')}<button class="neu">+ Ansprechpartner eintragen</button></div>`;
 }
 function inhalt(a) {
   const links = [];
@@ -358,9 +394,7 @@ function zeige(a, fest = false) {
   const g = pinEl.get(a); g.classList.add('aktiv'); if (gP.lastChild !== g) gP.appendChild(g);
   info.className = 'info r' + a.runde + (fest || (istFest && aktiv === a) ? ' fest' : '');
   if (fest) merkeHash(a);
-  info.innerHTML = inhalt(a);
-  info.querySelector('.zu').onclick = e => { e.stopPropagation(); schliesse(true); };
-  info.querySelectorAll('.kontakt img').forEach(img => img.onclick = e => { e.stopPropagation(); if (aktiv) zeige(aktiv, true); lupe(img); });
+  fuelle(a);
   Object.values(landEl).forEach(p => p.classList.remove('an'));
   if (landEl[a.bundesland]) landEl[a.bundesland].classList.add('an');
   labEl.forEach((lab, b) => lab.classList.toggle('an', b === a || vb.w < VOLL.w * .5));
@@ -368,6 +402,16 @@ function zeige(a, fest = false) {
   positioniere(a);
   requestAnimationFrame(() => info.classList.add('an'));
 }
+function fuelle(a) {
+  info.innerHTML = inhalt(a);
+  info.querySelector('.zu').onclick = e => { e.stopPropagation(); schliesse(true); };
+  const halte = () => { if (aktiv) zeige(aktiv, true); };
+  info.querySelectorAll('.kontakt img').forEach(img => img.onclick = e => { e.stopPropagation(); halte(); lupe(img); });
+  info.querySelectorAll('.kontakt .bearb').forEach(b => b.onclick = e => { e.stopPropagation(); halte(); formular(a, KONTAKTE.find(k => k.id === b.dataset.id)); });
+  const neu = info.querySelector('.kontakt .neu'); if (neu) neu.onclick = e => { e.stopPropagation(); halte(); formular(a); };
+}
+// aktiv ist gesetzt, sobald eine Karte offen ist (auch wenn die Einblendung per requestAnimationFrame noch läuft)
+function neuZeichnen() { if (aktiv) { fuelle(aktiv); positioniere(aktiv); } }
 function schliesse(auchFest = false) {
   if (info.classList.contains('fest') && !auchFest) return;
   info.classList.remove('an', 'fest');
@@ -385,11 +429,92 @@ info.addEventListener('mouseleave', spaeterZu);
 function lupe(img) {
   const d = document.createElement('div'); d.className = 'lupe';
   const mail = img.dataset.mail;
-  d.innerHTML = `<button class="x" aria-label="Schließen">×</button><img src="${esc(img.getAttribute('src'))}" alt="${esc(img.alt)}"><div class="cap">${esc(img.alt)}${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div>`;
+  d.innerHTML = `<button class="x" aria-label="Schließen">×</button><img src="${esc(img.getAttribute('src'))}" alt="${esc(img.alt)}"><div class="cap">${esc(img.alt)}${img.dataset.rolle ? `<span>${esc(img.dataset.rolle)}</span>` : ''}${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div>`;
   d.onclick = e => { if (e.target.tagName !== 'A') { e.stopPropagation(); d.remove(); } };
   (document.fullscreenElement || document.body).appendChild(d);
 }
-document.addEventListener('keydown', e => { const l = document.querySelector('.lupe'); if (l && e.key === 'Escape') { l.remove(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('keydown', e => { const l = document.querySelector('.lupe') || document.querySelector('.formular'); if (l && e.key === 'Escape') { l.remove(); e.stopImmediatePropagation(); } }, true);
+function verkleinere(file) {
+  return new Promise((ok, nein) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(b => b ? ok(b) : nein(), 'image/jpeg', .88);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); nein(); };
+    img.src = url;
+  });
+}
+function formular(a, k = null) {
+  const d = document.createElement('div'); d.className = 'formular';
+  d.innerHTML = `<form novalidate>
+    <h4>${k ? 'Eintrag bearbeiten' : 'Ansprechpartner eintragen'}</h4>
+    <div class="sub">${esc(a.name)}</div>
+    <div class="fotowahl"><div class="vorschau">${k && k.foto ? '' : 'kein Foto'}</div><div><button type="button" class="waehle">${k && k.foto ? 'Foto ändern' : 'Foto wählen'}</button>${k && k.foto ? ' <button type="button" class="fotoweg">Foto entfernen</button>' : ''}<input type="file" accept="image/*" hidden></div></div>
+    <label>Name<input type="text" name="name" maxlength="80" required autocomplete="name"></label>
+    <label>Position im Projekt<input type="text" name="rolle" maxlength="80" placeholder="z. B. Projektleitung"></label>
+    <label>E-Mail<input type="email" name="mail" maxlength="120" autocomplete="email"></label>
+    ${k ? '' : '<label class="ok"><input type="checkbox" name="ok"> Ich bin einverstanden, dass Foto, Name, Position und E-Mail auf dieser passwortgeschützten Karte für alle LOKAL-Projekte sichtbar sind. Ich kann den Eintrag in diesem Browser jederzeit ändern oder löschen.</label>'}
+    <div class="fehler"></div>
+    <div class="knoepfe">${k ? '<button type="button" class="weg">Löschen</button>' : ''}<button type="button" class="ab">Abbrechen</button><button type="submit" class="los">Speichern</button></div>
+  </form>`;
+  const f = d.querySelector('form'), vor = d.querySelector('.vorschau'), datei = d.querySelector('input[type=file]'), fehl = d.querySelector('.fehler');
+  const feld = n => f.elements.namedItem(n), fName = feld('name'), fRolle = feld('rolle'), fMail = feld('mail'), fOk = feld('ok');
+  let blob = null, fotoWeg = false;
+  if (k) { fName.value = k.name || ''; fRolle.value = k.rolle || ''; fMail.value = k.mail || ''; if (k.foto) vor.style.backgroundImage = `url("${k.foto}")`; }
+  const zu = () => d.remove();
+  f.addEventListener('input', () => { if (!fehl.textContent.startsWith('Wird')) fehl.textContent = ''; });
+  d.addEventListener('click', e => { e.stopPropagation(); if (e.target === d) zu(); });
+  d.querySelector('.ab').onclick = zu;
+  d.querySelector('.waehle').onclick = () => datei.click();
+  datei.onchange = async () => {
+    const file = datei.files[0]; if (!file) return;
+    try { blob = await verkleinere(file); fotoWeg = false; vor.textContent = ''; vor.style.backgroundImage = `url("${URL.createObjectURL(blob)}")`; fehl.textContent = ''; }
+    catch { fehl.textContent = 'Dieses Bild lässt sich nicht öffnen. Bitte ein JPG oder PNG nehmen.'; }
+  };
+  const fw = d.querySelector('.fotoweg'); if (fw) fw.onclick = () => { blob = null; fotoWeg = true; vor.style.backgroundImage = ''; vor.textContent = 'kein Foto'; fw.remove(); };
+  const sende = async (methode, url, body) => {
+    const kopf = {}; if (k && keys()[k.id]) kopf['x-edit-key'] = keys()[k.id];
+    const r = await fetch(url, { method: methode, body, headers: kopf, credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.fehler || 'Speichern hat nicht geklappt. Bitte noch einmal versuchen.');
+    return j;
+  };
+  const sperre = an => d.querySelectorAll('button').forEach(b => b.disabled = an);
+  const weg = d.querySelector('.weg');
+  if (weg) weg.onclick = async () => {
+    if (weg.dataset.sicher !== '1') { weg.dataset.sicher = '1'; weg.textContent = 'Wirklich löschen?'; return; }
+    sperre(true);
+    try { await sende('DELETE', 'api/kontakte/' + k.id); setzeKey(k.id, null); KONTAKTE = KONTAKTE.filter(x => x.id !== k.id); zu(); neuZeichnen(); }
+    catch (e) { fehl.textContent = e.message; sperre(false); }
+  };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const name = fName.value.trim(), mail = fMail.value.trim();
+    if (!name) { fehl.textContent = 'Bitte einen Namen eintragen.'; fName.focus(); return; }
+    if (mail && !mailOK(mail)) { fehl.textContent = 'Die E-Mail-Adresse sieht nicht richtig aus.'; fMail.focus(); return; }
+    if (!k && !fOk.checked) { fehl.textContent = 'Bitte das Einverständnis ankreuzen.'; return; }
+    const fd = new FormData();
+    fd.append('akteur', a.id); fd.append('name', name); fd.append('rolle', fRolle.value.trim()); fd.append('mail', mail);
+    if (fotoWeg) fd.append('fotoWeg', '1');
+    if (blob) fd.append('foto', blob, 'foto.jpg');
+    sperre(true); fehl.textContent = 'Wird gespeichert …';
+    try {
+      const j = k ? await sende('PUT', 'api/kontakte/' + k.id, fd) : await sende('POST', 'api/kontakte', fd);
+      if (j.key) setzeKey(j.kontakt.id, j.key);
+      const i = KONTAKTE.findIndex(x => x.id === j.kontakt.id);
+      if (i >= 0) KONTAKTE[i] = j.kontakt; else KONTAKTE.push(j.kontakt);
+      zu(); neuZeichnen();
+    } catch (err) { fehl.textContent = err.message; sperre(false); }
+  };
+  (document.fullscreenElement || document.body).appendChild(d);
+  setTimeout(() => fName.focus(), 50);
+}
+fetch('api/kontakte', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j) return; KONTAKTE = j.kontakte || []; ADMIN = !!j.admin; neuZeichnen(); if (typeof filtern === 'function') filtern();
+}).catch(() => {});
 document.addEventListener('keydown', e => { if (e.key === 'Escape') schliesse(true); });
 
 // Liste + Suche + Filter
@@ -401,7 +526,7 @@ const chipEl = [chip('Alle', null), ...laender.map(l => chip(l, l))];
 const rundenEl = [1, 2].map(r => { const b = document.createElement('button'); b.textContent = r + '. Runde'; b.className = 'rc r' + r; b.onclick = () => { runde = runde === r ? null : r; filtern(); }; chips.insertBefore(b, chipEl[1]); return b; });
 function passt(a) {
   const q = such.value.trim().toLowerCase();
-  const heu = [a.name, a.ort, a.bundesland, a.projekt, a.text, ...(a.ansprechpartner || []).map(p => p.name)].filter(Boolean).join(' ').toLowerCase();
+  const heu = [a.name, a.ort, a.bundesland, a.projekt, a.text, ...(a.ansprechpartner || []).map(p => p.name), ...KONTAKTE.filter(k => k.akteur === a.id).map(k => k.name + ' ' + (k.rolle || ''))].filter(Boolean).join(' ').toLowerCase();
   return (!land || a.bundesland === land) && (!runde || a.runde === runde) && (!q || q.split(/\s+/).every(w => heu.includes(w)));
 }
 function filtern() {

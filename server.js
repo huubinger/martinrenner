@@ -976,12 +976,160 @@ app.post('/lokal-map/login', (req, res) => {
 });
 
 app.use((req, res, next) => {
-  const isLokalmapPath = req.path === '/lokal-map' || req.path.startsWith('/lokal-map/');
+  // Klein schreiben: Express-Routen ignorieren Groß-/Kleinschreibung (/LOKAL-MAP/… darf die Sperre nicht umgehen)
+  const lp = req.path.toLowerCase();
+  const isLokalmapPath = lp === '/lokal-map' || lp.startsWith('/lokal-map/');
+  // Nicht auffindbar: Suchmaschinen sollen nichts unter /lokal-map aufnehmen (auch Login-Seite, Fotos, API)
+  if (isLokalmapPath) res.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
   if (!isLokalmapPath || hasLokalmapAccess(req)) return next();
   if (req.method === 'GET' && (req.path === '/lokal-map' || req.path === '/lokal-map/' || req.path === '/lokal-map/index.html')) {
     return sendLokalmapLogin(res);
   }
   return res.status(401).set('Cache-Control', 'no-store').send('Bitte zuerst das Passwort eingeben.');
+});
+
+// --- LOKAL-Landkarte: Ansprechpartner selbst eintragen (seit 10.12.2026) ---
+// Jeder mit dem Karten-Passwort kann bei einem Akteur Ansprechpartner eintragen (Foto, Name, Position, E-Mail).
+// Bearbeiten/Löschen nur mit dem geheimen Schlüssel, den der Browser beim Eintragen bekommt, oder als Besitzer (Martin).
+// Daten: DATA_DIR/lokalmap-kontakte.json, Fotos DATA_DIR/lokalmap-fotos/<id>.jpg (600 × 600).
+const LOKALMAP_KONTAKTE_FILE = path.join(DATA_DIR, 'lokalmap-kontakte.json');
+const LOKALMAP_FOTOS_DIR = path.join(DATA_DIR, 'lokalmap-fotos');
+fs.mkdirSync(LOKALMAP_FOTOS_DIR, { recursive: true });
+const lokalmapUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 6 * 1024 * 1024, files: 1, fields: 10 } });
+const lokalmapEinFoto = (req, res, next) => lokalmapUpload.single('foto')(req, res, (err) => {
+  if (err) return res.status(400).json({ fehler: err.code === 'LIMIT_FILE_SIZE' ? 'Das Foto ist zu groß (höchstens 6 MB).' : 'Die Angaben ließen sich nicht lesen.' });
+  next();
+});
+const lokalmapSchreibVersuche = new Map();
+let lokalmapAkteurIds = null;
+
+function lokalmapAkteure() {
+  if (!lokalmapAkteurIds) {
+    try {
+      const js = fs.readFileSync(path.join(__dirname, 'public', 'lokal-map', 'daten.js'), 'utf8');
+      const daten = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf('}') + 1));
+      lokalmapAkteurIds = new Set(daten.akteure.map((a) => a.id).filter(Boolean));
+    } catch (e) {
+      console.error('LOKAL-Karte: daten.js nicht lesbar', e.message);
+      return new Set(); // nicht merken, beim nächsten Mal neu versuchen
+    }
+  }
+  return lokalmapAkteurIds;
+}
+function ladeLokalmapKontakte() {
+  try { return JSON.parse(fs.readFileSync(LOKALMAP_KONTAKTE_FILE, 'utf8')); } catch { return []; }
+}
+function speichereLokalmapKontakte(liste) {
+  const tmp = LOKALMAP_KONTAKTE_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(liste, null, 1));
+  fs.renameSync(tmp, LOKALMAP_KONTAKTE_FILE);
+}
+const lokalmapHash = (s) => crypto.createHash('sha256').update(String(s || '')).digest('hex');
+function lokalmapDarf(req, eintrag) {
+  if (isOwner(req)) return true;
+  const key = String(req.get('x-edit-key') || '');
+  if (!key || !eintrag.keyHash) return false;
+  const a = Buffer.from(lokalmapHash(key)), b = Buffer.from(eintrag.keyHash);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function lokalmapText(v, max) {
+  return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+function lokalmapFelder(body) {
+  const name = lokalmapText(body.name, 80);
+  const rolle = lokalmapText(body.rolle, 80);
+  const mail = lokalmapText(body.mail, 120);
+  if (!name) return { fehler: 'Bitte einen Namen eintragen.' };
+  if (mail && !/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i.test(mail)) return { fehler: 'Die E-Mail-Adresse sieht nicht richtig aus.' };
+  return { name, rolle, mail };
+}
+async function lokalmapFoto(file, id) {
+  if (!file) return false;
+  await sharp(file.buffer, { limitInputPixels: 40e6 }).rotate().resize(600, 600, { fit: 'cover', position: 'attention' }).jpeg({ quality: 82, mozjpeg: true })
+    .toFile(path.join(LOKALMAP_FOTOS_DIR, `${id}.jpg`));
+  return true;
+}
+function lokalmapBremse(req, res, next) {
+  const ip = besucherIp(req), now = Date.now();
+  const liste = (lokalmapSchreibVersuche.get(ip) || []).filter((t) => now - t < 60 * 60 * 1000);
+  if (liste.length >= 40) return res.status(429).json({ fehler: 'Zu viele Änderungen. Bitte später noch einmal versuchen.' });
+  liste.push(now); lokalmapSchreibVersuche.set(ip, liste);
+  next();
+}
+function lokalmapOeffentlich(k) {
+  return { id: k.id, akteur: k.akteur, name: k.name, rolle: k.rolle, mail: k.mail, foto: k.foto ? `api/foto/${k.id}.jpg?v=${k.fotoV || 1}` : '' };
+}
+
+app.get('/lokal-map/api/kontakte', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ admin: isOwner(req), kontakte: ladeLokalmapKontakte().map(lokalmapOeffentlich) });
+});
+
+app.get('/lokal-map/api/foto/:datei', (req, res) => {
+  const m = /^([a-f0-9]{16})\.jpg$/.exec(req.params.datei);
+  if (!m) return res.status(404).end();
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.sendFile(path.join(LOKALMAP_FOTOS_DIR, `${m[1]}.jpg`), (err) => { if (err && !res.headersSent) res.status(404).end(); });
+});
+
+app.post('/lokal-map/api/kontakte', lokalmapBremse, lokalmapEinFoto, async (req, res) => {
+  try {
+    const akteur = String((req.body || {}).akteur || '');
+    if (!lokalmapAkteure().has(akteur)) return res.status(400).json({ fehler: 'Unbekanntes Projekt.' });
+    const f = lokalmapFelder(req.body || {});
+    if (f.fehler) return res.status(400).json(f);
+    const voll = () => ladeLokalmapKontakte().filter((k) => k.akteur === akteur).length >= 8;
+    const vollFehler = { fehler: 'Bei diesem Projekt stehen schon acht Ansprechpartner.' };
+    if (voll()) return res.status(400).json(vollFehler);
+    const id = crypto.randomBytes(8).toString('hex');
+    const key = crypto.randomBytes(24).toString('hex');
+    const foto = await lokalmapFoto(req.file, id);
+    // Erst nach dem (asynchronen) Foto frisch laden und sofort speichern – sonst überschreiben sich gleichzeitige Einträge
+    if (voll()) { fs.rm(path.join(LOKALMAP_FOTOS_DIR, `${id}.jpg`), { force: true }, () => {}); return res.status(400).json(vollFehler); }
+    const liste = ladeLokalmapKontakte();
+    const eintrag = { id, akteur, ...f, foto, fotoV: 1, keyHash: lokalmapHash(key), erstellt: new Date().toISOString() };
+    liste.push(eintrag);
+    speichereLokalmapKontakte(liste);
+    res.json({ ok: true, key, kontakt: lokalmapOeffentlich(eintrag) });
+  } catch (e) {
+    console.error('LOKAL-Karte Kontakt anlegen:', e.message);
+    res.status(400).json({ fehler: 'Das Foto ließ sich nicht verarbeiten. Bitte ein JPG oder PNG nehmen.' });
+  }
+});
+
+app.put('/lokal-map/api/kontakte/:id', lokalmapBremse, lokalmapEinFoto, async (req, res) => {
+  try {
+    const vorher = ladeLokalmapKontakte().find((k) => k.id === req.params.id);
+    if (!vorher) return res.status(404).json({ fehler: 'Eintrag nicht gefunden.' });
+    if (!lokalmapDarf(req, vorher)) return res.status(403).json({ fehler: 'Diesen Eintrag kann nur ändern, wer ihn angelegt hat.' });
+    const f = lokalmapFelder(req.body || {});
+    if (f.fehler) return res.status(400).json(f);
+    const neuesFoto = req.file ? await lokalmapFoto(req.file, vorher.id) : false;
+    // nach dem Foto frisch laden, ändern und sofort speichern
+    const liste = ladeLokalmapKontakte();
+    const eintrag = liste.find((k) => k.id === req.params.id);
+    if (!eintrag) return res.status(404).json({ fehler: 'Eintrag nicht gefunden.' });
+    Object.assign(eintrag, f, { geaendert: new Date().toISOString() });
+    if (neuesFoto) { eintrag.foto = true; eintrag.fotoV = (eintrag.fotoV || 1) + 1; }
+    if ((req.body || {}).fotoWeg === '1' && !req.file) {
+      eintrag.foto = false;
+      fs.rm(path.join(LOKALMAP_FOTOS_DIR, `${eintrag.id}.jpg`), { force: true }, () => {});
+    }
+    speichereLokalmapKontakte(liste);
+    res.json({ ok: true, kontakt: lokalmapOeffentlich(eintrag) });
+  } catch (e) {
+    console.error('LOKAL-Karte Kontakt ändern:', e.message);
+    res.status(400).json({ fehler: 'Das Foto ließ sich nicht verarbeiten. Bitte ein JPG oder PNG nehmen.' });
+  }
+});
+
+app.delete('/lokal-map/api/kontakte/:id', lokalmapBremse, (req, res) => {
+  const liste = ladeLokalmapKontakte();
+  const eintrag = liste.find((k) => k.id === req.params.id);
+  if (!eintrag) return res.status(404).json({ fehler: 'Eintrag nicht gefunden.' });
+  if (!lokalmapDarf(req, eintrag)) return res.status(403).json({ fehler: 'Diesen Eintrag kann nur löschen, wer ihn angelegt hat.' });
+  speichereLokalmapKontakte(liste.filter((k) => k.id !== eintrag.id));
+  fs.rm(path.join(LOKALMAP_FOTOS_DIR, `${eintrag.id}.jpg`), { force: true }, () => {});
+  res.json({ ok: true });
 });
 
 // --- Voctails: www.martinrenner.de/voctails, auch über voctails.martinrenner.de und (www.)voctails.de ---
