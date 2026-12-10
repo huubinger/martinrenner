@@ -915,7 +915,7 @@ const LOKALMAP_TOKEN = crypto
 const lokalmapFailedLogins = new Map();
 
 function hasLokalmapAccess(req) {
-  if (isOwner(req)) return true;
+  // Test 10.12.2026: auch der Besitzer muss das Passwort eingeben (früher: if (isOwner(req)) return true;)
   const value = readCookie(req, LOKALMAP_COOKIE);
   if (!value || value.length !== LOKALMAP_TOKEN.length) return false;
   return crypto.timingSafeEqual(Buffer.from(value), Buffer.from(LOKALMAP_TOKEN));
