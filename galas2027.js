@@ -199,23 +199,26 @@ ${aktiv || neu ? `<script>${SKRIPT}</script>` : ''}`));
     const leute = Object.keys(E).sort((a, b) => a.localeCompare(b, 'de'));
     const proLied = {};
     for (const n of leute) for (const id of E[n].lieder || []) if (LIED[id]) (proLied[id] ||= []).push(n);
+    // Anmerkungen gehören zur Person – bei jedem ihrer Lieder mit Namen anzeigen
+    const anm = (namen) => namen.filter((n) => E[n].notiz).map((n) => `<p class="anm"><b>${esc(n)}:</b> ${esc(E[n].notiz)}</p>`).join('');
     const rows = MUSICALS.map(([mid, titel, jahr, lieder]) => {
       const r = lieder.map((_, i) => `${mid}-${i + 1}`).filter((id) => proLied[id]).sort((a, b) => proLied[b].length - proLied[a].length)
-        .map((id) => `<tr><td>${esc(LIED[id].titel)}${LIED[id].interpret ? `<div class="l">${esc(LIED[id].interpret)}</div>` : ''}</td><td class="n">${proLied[id].length}</td><td>${esc(proLied[id].join(', '))}</td></tr>`).join('');
-      return r ? `<tr class="m"><td colspan="3">${esc(titel)} ${jahr}</td></tr>${r}` : '';
+        .map((id) => `<tr><td>${esc(LIED[id].titel)}${LIED[id].interpret ? `<div class="l">${esc(LIED[id].interpret)}</div>` : ''}</td><td class="n">${proLied[id].length}</td><td>${esc(proLied[id].join(', '))}</td><td>${anm(proLied[id])}</td></tr>`).join('');
+      return r ? `<tr class="m"><td colspan="4">${esc(titel)} ${jahr}</td></tr>${r}` : '';
     }).join('');
-    const frei = leute.flatMap((n) => (E[n].frei || []).map((f) => `<tr><td>${esc(f)}</td><td>${esc(n)}</td></tr>`)).join('');
-    const notizen = leute.filter((n) => E[n].notiz).map((n) => `<p><b>${esc(n)}:</b> ${esc(E[n].notiz)}</p>`).join('');
+    const frei = leute.flatMap((n) => (E[n].frei || []).map((f) => `<tr><td>${esc(f)}</td><td>${esc(n)}</td><td>${anm([n])}</td></tr>`)).join('');
+    const notizen = leute.filter((n) => E[n].notiz && !(E[n].lieder || []).some((id) => LIED[id]) && !(E[n].frei || []).length).map((n) => `<p><b>${esc(n)}:</b> ${esc(E[n].notiz)}</p>`).join('');
     const fehlen = namensliste().filter((n) => !E[n]);
     const proPerson = leute.map((n) => `<tr><td class="n">${esc(n)}</td><td class="n">${(E[n].lieder || []).length + (E[n].frei || []).length}</td><td>${
-      esc([...(E[n].lieder || []).filter((id) => LIED[id]).map((id) => LIED[id].titel), ...(E[n].frei || [])].join(', '))}</td></tr>`).join('');
+      esc([...(E[n].lieder || []).filter((id) => LIED[id]).map((id) => LIED[id].titel), ...(E[n].frei || [])].join(', '))}</td><td>${anm([n])}</td></tr>`).join('');
     res.send(page('Musicalgala 2027 – Liedwünsche', `
 <header><div class="wrap"><small>Musicalgala 2027 · nur für Martin</small><h1>Liedwünsche</h1>
 <p>${leute.length} Einträge${fehlen.length ? ` · noch nicht eingetragen (${fehlen.length}): ${esc(fehlen.join(', '))}` : ''}</p></div></header>
-<main><h2>Nach Liedern</h2><div style="overflow-x:auto"><table><tr><th>Lied</th><th>Anzahl</th><th>Wer</th></tr>${rows || '<tr><td colspan="3">Noch keine Wünsche.</td></tr>'}</table></div>
-${frei ? `<h2>Eigene Wünsche (nicht in der Liste)</h2><table><tr><th>Lied</th><th>Wer</th></tr>${frei}</table>` : ''}
-${notizen ? '<h2>Anmerkungen</h2><div class="box">' + notizen + '</div>' : ''}
-<h2>Nach Personen</h2><div style="overflow-x:auto"><table><tr><th>Name</th><th>Lieder</th><th>Wünsche</th></tr>${proPerson}</table></div>
+<style>.anm{margin:0 0 .35em;font-size:.92em}.anm:last-child{margin:0}</style>
+<main><h2>Nach Liedern</h2><div style="overflow-x:auto"><table><tr><th>Lied</th><th>Anzahl</th><th>Wer</th><th>Anmerkungen</th></tr>${rows || '<tr><td colspan="4">Noch keine Wünsche.</td></tr>'}</table></div>
+${frei ? `<h2>Eigene Wünsche (nicht in der Liste)</h2><table><tr><th>Lied</th><th>Wer</th><th>Anmerkungen</th></tr>${frei}</table>` : ''}
+${notizen ? '<h2>Anmerkungen ohne Lied</h2><div class="box">' + notizen + '</div>' : ''}
+<h2>Nach Personen</h2><div style="overflow-x:auto"><table><tr><th>Name</th><th>Lieder</th><th>Wünsche</th><th>Anmerkungen</th></tr>${proPerson}</table></div>
 <p><a href="/galas2027/ergebnis.csv">Liste als Excel-Datei (CSV) herunterladen</a></p></main>`));
   });
 
