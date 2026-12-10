@@ -45,6 +45,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;padding:16p
 .pin.r1.aktiv .punkt{fill:var(--r1-dark)}
 .pin.aus{opacity:.15;pointer-events:none}
 .pin .nr{fill:#fff;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pin .gesichter image{pointer-events:none}
+.pin .gesichter .mehr{font-size:8px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:2.5px}
+.legende i.g{background:#9aa6b5;box-shadow:0 0 0 1.5px #fff,6px 0 0 0 #c9b39a,6px 0 0 1.5px #fff;margin-right:12px}
 .pinlabel{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round;pointer-events:none;opacity:0;transition:opacity .2s}
 .pinlabel.an{opacity:1}
 
@@ -174,7 +177,7 @@ footer a{color:var(--muted)}
 
 <main>
   <section class="karte" id="karte">
-    <div class="legende"><span><i class="k"></i>1. Förderrunde (2025)</span><span><i></i>2. Förderrunde (2026)</span></div>
+    <div class="legende"><span><i class="k"></i>1. Förderrunde (2025)</span><span><i></i>2. Förderrunde (2026)</span><span><i class="g"></i>mit Ansprechpartnern</span></div>
     <div class="werkzeug">
       <button id="plus" title="Vergrößern" aria-label="Vergrößern">+</button>
       <button id="minus" title="Verkleinern" aria-label="Verkleinern">−</button>
@@ -227,7 +230,9 @@ D.laender.forEach(l => {
 });
 
 // Pins
-const pinEl = new Map(), labEl = new Map();
+const pinEl = new Map(), labEl = new Map(), gesEl = new Map();
+// runder Ausschnitt für die Mini-Fotos (Foto-Stapel unter dem Ortsnamen)
+el('circle', { cx: .5, cy: .5, r: .5 }, el('clipPath', { id: 'kreis', clipPathUnits: 'objectBoundingBox' }, el('defs', {}, svg)));
 akteure.forEach(a => {
   const g = el('g', { class: 'pin r' + a.runde, tabindex: 0, role: 'button', 'aria-label': a.name + ', ' + a.ort });
   el('circle', { class: 'halo', cx: a.x, cy: a.y, r: 22 }, g);
@@ -253,6 +258,7 @@ const setzeVB = () => {
   pinEl.forEach((g, a) => {
     g.children[0].setAttribute('r', 20 * s); g.children[1].setAttribute('r', 10.5 * s); g.children[3].setAttribute('r', 13 * s);
     g.children[2].setAttribute('font-size', (a.nr > 9 ? 9.5 : 10.5) * s);
+    const ge = gesEl.get(a); if (ge) ge.setAttribute('transform', `translate(${a.x} ${a.y}) scale(${s})`);
     const lab = labEl.get(a); lab.setAttribute('font-size', 12.5 * s); lab.setAttribute('x', a.x + 15 * s); lab.setAttribute('y', a.y + 4.5 * s); lab.setAttribute('stroke-width', 3.5 * s);
   });
   gN.style.opacity = vb.w < VOLL.w * .55 ? 0 : 1;
@@ -358,6 +364,27 @@ function kontakt(a) {
   };
   return `<div class="kontakt"><div class="t">Ansprechpartner</div>${ps.map(zeile).join('')}<button class="neu">+ Ansprechpartner eintragen</button></div>`;
 }
+// Foto-Stapel (bis zu drei Gesichter) unter dem Ortsnamen, wenn Ansprechpartner Fotos hinterlegt haben
+function zeichneGesichter() {
+  akteure.forEach(a => {
+    const alt = gesEl.get(a); if (alt) { alt.remove(); gesEl.delete(a); }
+    const fotos = [
+      ...(a.ansprechpartner || []).map(p => p.foto).filter(f => /^bilder\/[\w.-]+\.(jpe?g|png|webp)$/i.test(f || '')),
+      ...KONTAKTE.filter(k => k.akteur === a.id).map(k => k.foto).filter(f => /^api\/foto\/[a-f0-9]{16}\.jpg\?v=\d+$/.test(f || ''))
+    ];
+    if (!fotos.length) return;
+    const g = el('g', { class: 'gesichter' }, pinEl.get(a));
+    fotos.slice(0, 3).forEach((f, k) => {
+      const x = 20 + k * 10, y = 14, r = 6;
+      el('circle', { cx: x, cy: y, r: r + 1.4, fill: '#fff' }, g);
+      el('image', { href: f, x: x - r, y: y - r, width: 2 * r, height: 2 * r, 'clip-path': 'url(#kreis)', preserveAspectRatio: 'xMidYMid slice' }, g);
+    });
+    if (fotos.length > 3) { const t = el('text', { class: 'mehr', x: 20 + 3 * 10 - 2.5, y: 17 }, g); t.textContent = '+' + (fotos.length - 3); }
+    gesEl.set(a, g);
+  });
+  setzeVB();
+}
+zeichneGesichter();
 function inhalt(a) {
   const links = [];
   if (sicher(a.website)) links.push(`<a class="web" href="${esc(a.website)}" target="_blank" rel="noopener">${ico('web')}Homepage</a>`);
@@ -412,7 +439,7 @@ function fuelle(a) {
   const neu = info.querySelector('.kontakt .neu'); if (neu) neu.onclick = e => { e.stopPropagation(); halte(); formular(a); };
 }
 // aktiv ist gesetzt, sobald eine Karte offen ist (auch wenn die Einblendung per requestAnimationFrame noch läuft)
-function neuZeichnen() { if (aktiv) { fuelle(aktiv); positioniere(aktiv); } }
+function neuZeichnen() { zeichneGesichter(); if (aktiv) { fuelle(aktiv); positioniere(aktiv); } }
 function schliesse(auchFest = false) {
   if (info.classList.contains('fest') && !auchFest) return;
   info.classList.remove('an', 'fest');
