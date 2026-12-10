@@ -650,10 +650,19 @@ such.addEventListener('input', filtern);
 filtern();
 
 // Seitenverhältnis der Karte an den Kasten anpassen
+// Oben Platz für die Legende lassen, damit kein Punkt (z. B. Nr. 1 ganz im Norden) darunter liegt
 const passend = () => {
-  const box = svg.getBoundingClientRect(), r = box.width / box.height, rv = (D.w + 40) / (D.h + 40);
-  if (r > rv) { VOLL.h = D.h + 40; VOLL.w = VOLL.h * r; VOLL.x = D.w / 2 - VOLL.w / 2; VOLL.y = -20; }
-  else { VOLL.w = D.w + 40; VOLL.h = VOLL.w / r; VOLL.x = -20; VOLL.y = D.h / 2 - VOLL.h / 2; }
+  const box = svg.getBoundingClientRect();
+  const leg = document.querySelector('.legende');
+  const oben = leg ? Math.max(0, leg.getBoundingClientRect().bottom - box.top + 10) : 0;
+  const hoch = Math.max(100, box.height - oben); // Pixel, die unter der Legende für die Karte bleiben
+  const W = D.w + 40, H = D.h + 40;
+  if (box.width / hoch > W / H) { // Höhe begrenzt
+    const u = H / hoch; VOLL.w = box.width * u; VOLL.h = box.height * u; VOLL.x = D.w / 2 - VOLL.w / 2; VOLL.y = -20 - oben * u;
+  } else { // Breite begrenzt: Karte senkrecht mittig im freien Bereich unter der Legende
+    const u = W / box.width; VOLL.w = W; VOLL.h = box.height * u; VOLL.x = -20;
+    const frei = hoch - H / u; VOLL.y = -20 - (oben + frei / 2) * u;
+  }
 };
 passend(); vb = { ...VOLL }; setzeVB();
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const war = vb.w === VOLL.w; passend(); if (war) vb = { ...VOLL }; setzeVB(); }, 120); });
