@@ -78,6 +78,13 @@ body.vollbild-an{overflow:hidden}
 .links a.web{background:var(--ink);color:#fff}
 .links a.web:hover{background:var(--accent)}
 .links svg{width:15px;height:15px;flex:none}
+.kontakt{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.kontakt .t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
+.kontakt .p{display:flex;gap:10px;align-items:center;margin-top:8px}
+.kontakt img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#f3eee7}
+.kontakt b{display:block;font-size:14px;font-weight:700;line-height:1.25}
+.kontakt a{font-size:13px;color:var(--accent-dark);text-decoration:none;word-break:break-all}
+.kontakt a:hover{text-decoration:underline}
 .zu{position:absolute;right:10px;top:10px;border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer;width:28px;height:28px;border-radius:8px;display:none}
 .zu:hover{background:var(--bg)}
 .info.fest .zu{display:block}
@@ -298,6 +305,15 @@ const ico = k => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true
 const sicher = u => /^https?:\/\//i.test(u || '') ? u : null;
 
 let aktiv = null, zuTimer = null;
+function kontakt(a) {
+  const ps = (a.ansprechpartner || []).filter(p => p && p.name);
+  if (!ps.length) return '';
+  return `<div class="kontakt"><div class="t">Ansprechpartner</div>${ps.map(p => {
+    const mail = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(p.mail || '') ? p.mail : '';
+    const foto = /^bilder\/[\w.-]+\.(jpe?g|png|webp)$/i.test(p.foto || '') ? p.foto : '';
+    return `<div class="p">${foto ? `<img src="${esc(foto)}" alt="${esc(p.name)}" loading="lazy">` : ''}<div><b>${esc(p.name)}</b>${mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : ''}</div></div>`;
+  }).join('')}</div>`;
+}
 function inhalt(a) {
   const links = [];
   if (sicher(a.website)) links.push(`<a class="web" href="${esc(a.website)}" target="_blank" rel="noopener">${ico('web')}Homepage</a>`);
@@ -309,7 +325,8 @@ function inhalt(a) {
     <div class="kopf"><div class="badge">${a.nr}</div><div><h3>${esc(a.name)}</h3><div class="ort">${esc(a.ort)} · ${esc(a.bundesland)}<span class="runde">${a.runde}. Förderrunde</span></div></div></div>
     ${a.projekt ? `<div class="projekt">${esc(a.projekt)}</div>` : ''}
     ${a.text ? `<p>${esc(a.text)}</p>` : ''}
-    ${links.length ? `<div class="links">${links.join('')}</div>` : ''}`;
+    ${links.length ? `<div class="links">${links.join('')}</div>` : ''}
+    ${kontakt(a)}`;
 }
 function positioniere(a) {
   if (matchMedia('(max-width:900px)').matches) return;
@@ -368,7 +385,7 @@ const chipEl = [chip('Alle', null), ...laender.map(l => chip(l, l))];
 const rundenEl = [1, 2].map(r => { const b = document.createElement('button'); b.textContent = r + '. Runde'; b.className = 'rc r' + r; b.onclick = () => { runde = runde === r ? null : r; filtern(); }; chips.insertBefore(b, chipEl[1]); return b; });
 function passt(a) {
   const q = such.value.trim().toLowerCase();
-  const heu = [a.name, a.ort, a.bundesland, a.projekt, a.text].filter(Boolean).join(' ').toLowerCase();
+  const heu = [a.name, a.ort, a.bundesland, a.projekt, a.text, ...(a.ansprechpartner || []).map(p => p.name)].filter(Boolean).join(' ').toLowerCase();
   return (!land || a.bundesland === land) && (!runde || a.runde === runde) && (!q || q.split(/\s+/).every(w => heu.includes(w)));
 }
 function filtern() {
