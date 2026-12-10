@@ -274,7 +274,7 @@ function entzerre(s, mitNamen) {
   }));
   const P = akteure.map(a => ({ x: a.x / s, y: a.y / s }));
   const Q = P.map(p => ({ ...p }));
-  const LUFT = 3;
+  const LUFT = 3, FREI = 20; // FREI: Mindestabstand eines Kreises zu fremden echten Orten
   const stoss = (zurueck) => {
     let bewegt = false;
     for (let i = 0; i < Q.length; i++) for (let j = i + 1; j < Q.length; j++) {
@@ -286,6 +286,14 @@ function entzerre(s, mitNamen) {
       if (oy <= ox) { const sg = (B.y > A.y || (B.y === A.y && j % 2)) ? 1 : -1; A.y -= sg * oy / 2; B.y += sg * oy / 2; }
       else { const sg = B.x >= A.x ? 1 : -1; A.x -= sg * ox / 2; B.x += sg * ox / 2; }
     }
+    // Ein Kreis darf nie auf dem echten Ort eines anderen Projekts liegen (sonst zeigt er auf den falschen Ort)
+    for (let i = 0; i < Q.length; i++) for (let j = 0; j < P.length; j++) {
+      if (i === j) continue;
+      let dx = Q[i].x - P[j].x, dy = Q[i].y - P[j].y, d = Math.hypot(dx, dy);
+      if (d >= FREI) continue;
+      if (d < .01) { dx = Q[i].x - P[i].x || 1; dy = Q[i].y - P[i].y; d = Math.hypot(dx, dy); }
+      const k = (FREI - d) / d; Q[i].x += dx * k; Q[i].y += dy * k; bewegt = true;
+    }
     if (zurueck) Q.forEach((q, i) => { q.x += (P[i].x - q.x) * .02; q.y += (P[i].y - q.y) * .02; });
     return bewegt;
   };
@@ -293,7 +301,7 @@ function entzerre(s, mitNamen) {
   // Verschobene Punkte mindestens so weit abrücken, dass der Pfeil sichtbar ist
   const MIN = 24;
   Q.forEach((q, i) => { const dx = q.x - P[i].x, dy = q.y - P[i].y, d = Math.hypot(dx, dy); if (d > 1.5 && d < MIN) { q.x = P[i].x + dx / d * MIN; q.y = P[i].y + dy / d * MIN; } });
-  for (let it = 0; it < 60 && stoss(false); it++);
+  for (let it = 0; it < 120 && stoss(false); it++);
   layoutKey = key; layoutPos = new Map(akteure.map((a, i) => [a, { x: Q[i].x * s, y: Q[i].y * s }]));
   return layoutPos;
 }
