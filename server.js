@@ -1131,12 +1131,26 @@ async function ticketingLoadLive(force) {
     const v = verlauf[m.group] || (verlauf[m.group] = { name: m.name, tage: {} });
     v.name = m.name; v.premiere = m.premiere; v.derniere = m.derniere;
     v.tage[heute] = m.sold;
+    // erster Stand des Tages (Tageszuwachs = Start morgen − Start heute, damit späte Abendkäufe im richtigen Tag landen)
+    const st = v.start || (v.start = {});
+    if (st[heute] === undefined) st[heute] = m.sold;
+    // je Show (Schlüssel Datum#ID) – damit lassen sich z. B. die Rabatt-Shows getrennt verfolgen
+    const proShow = Object.fromEntries(m.shows.map((s) => [`${s.date}#${s.id}`, s.sold]));
+    (v.showTage || (v.showTage = {}))[heute] = proShow;
+    const sst = v.showStart || (v.showStart = {});
+    if (sst[heute] === undefined) sst[heute] = proShow;
   }
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(TICKETING_VERLAUF_FILE, JSON.stringify(verlauf, null, 1));
   } catch (e) { console.error('[Ticketing] Verlauf speichern:', e.message); }
-  for (const m of musicals) m.verlauf = Object.entries(verlauf[m.group].tage).map(([d, n]) => ({ d, n })).sort((a, b) => a.d.localeCompare(b.d));
+  for (const m of musicals) {
+    m.verlauf = Object.entries(verlauf[m.group].tage).map(([d, n]) => ({ d, n })).sort((a, b) => a.d.localeCompare(b.d));
+    const v = verlauf[m.group];
+    m.start = v.start || {};
+    m.showTage = v.showTage || {};
+    m.showStart = v.showStart || {};
+  }
   ticketingLive = { at: Date.now(), data: { stand: new Date().toISOString(), musicals } };
   return ticketingLive.data;
 }
@@ -1150,6 +1164,66 @@ app.get('/ticketing/live.json', async (req, res) => {
     res.json(await ticketingLoadLive(false));
   } catch (e) {
     res.status(502).json({ error: e.message });
+  }
+});
+
+// Werbung neben Verkauf (seit 16.12.2026): Tageszahlen der Meta-Kampagnen (Name passt zu META_KAMPAGNEN_FILTER,
+// Standard „Album“) aus der Marketing API, nur lesen (ads_read). Token META_ADS_TOKEN läuft ab – dann zeigt die Seite den Fehler.
+const META_ADS_KONTO = process.env.META_ADS_KONTO || 'act_237409749';
+const META_ADS_SEIT = process.env.META_ADS_SEIT || '2026-12-01';
+let ticketingWerbung = { at: 0, data: null };
+
+async function ticketingLoadWerbung() {
+  if (ticketingWerbung.data && Date.now() - ticketingWerbung.at < 60 * 60 * 1000) return ticketingWerbung.data;
+  const token = process.env.META_ADS_TOKEN;
+  if (!token) return { fehler: 'META_ADS_TOKEN fehlt auf Railway', tage: [], kampagnen: [] };
+  const filter = new RegExp(process.env.META_KAMPAGNEN_FILTER || 'Album', 'i');
+  const params = new URLSearchParams({
+    level: 'campaign', time_increment: '1', limit: '500',
+    time_range: JSON.stringify({ since: META_ADS_SEIT, until: berlinDay(Date.now()) }),
+    fields: 'campaign_id,campaign_name,spend,impressions,reach,inline_link_clicks,actions',
+    access_token: token,
+  });
+  const rows = [];
+  let url = `https://graph.facebook.com/v27.0/${META_ADS_KONTO}/insights?${params}`;
+  for (let i = 0; url && i < 10; i++) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    const j = await r.json();
+    if (j.error) throw new Error(`Meta: ${j.error.message}`);
+    rows.push(...(j.data || []));
+    url = j.paging && j.paging.next;
+  }
+  const tage = new Map();
+  const kampagnen = new Map();
+  for (const x of rows) {
+    if (!filter.test(x.campaign_name || '')) continue;
+    const lpv = Number((x.actions || []).find((a) => a.action_type === 'landing_page_view')?.value || 0);
+    const t = tage.get(x.date_start) || { d: x.date_start, euro: 0, impressionen: 0, reichweite: 0, klicks: 0, lpv: 0 };
+    t.euro += Number(x.spend || 0); t.impressionen += Number(x.impressions || 0);
+    t.reichweite += Number(x.reach || 0); t.klicks += Number(x.inline_link_clicks || 0); t.lpv += lpv;
+    tage.set(x.date_start, t);
+    const k = kampagnen.get(x.campaign_id) || { name: x.campaign_name, von: x.date_start, bis: x.date_start, euro: 0, klicks: 0, lpv: 0 };
+    k.euro += Number(x.spend || 0); k.klicks += Number(x.inline_link_clicks || 0); k.lpv += lpv;
+    if (x.date_start < k.von) k.von = x.date_start;
+    if (x.date_start > k.bis) k.bis = x.date_start;
+    kampagnen.set(x.campaign_id, k);
+  }
+  ticketingWerbung = {
+    at: Date.now(),
+    data: { stand: new Date().toISOString(), tage: [...tage.values()].sort((a, b) => a.d.localeCompare(b.d)), kampagnen: [...kampagnen.values()] },
+  };
+  return ticketingWerbung.data;
+}
+
+app.get('/ticketing/werbung.json', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(await ticketingLoadWerbung());
+  } catch (e) {
+    // letzten guten Stand weiter zeigen und den Fehler 10 Minuten merken, damit nicht jeder Aufruf Meta trifft
+    const alt = ticketingWerbung.data && !ticketingWerbung.data.fehler ? ticketingWerbung.data : { tage: [], kampagnen: [] };
+    ticketingWerbung = { at: Date.now() - 50 * 60 * 1000, data: { ...alt, fehler: e.message } };
+    res.json(ticketingWerbung.data);
   }
 });
 
@@ -1409,6 +1483,131 @@ app.use((req, res, next) => {
   if (req.path.startsWith('/aufgekratzt/') || req.path.startsWith('/rubbelkarte/')) return next();
   if (req.path === '/rubbelkarte') return res.redirect(301, '/rubbelkarte/');
   return res.redirect(301, 'https://www.martinrenner.de' + req.originalUrl);
+});
+
+// --- Aufgekratzt: Anmeldungen (Partner vor Ort, Workshop, Open Stage), seit 16.12.2026 ---
+// Liegt unter /aufgekratzt/api/… → läuft auch auf aufgekratzt.com und hinter derselben Passwortsperre (Cookie) wie die Seite.
+// Speicherung: DATA_DIR/aufgekratzt-anmeldungen.json (nie im Repo), Benachrichtigung per Mail wie beim Kontaktformular.
+// Ohne SMTP-Variablen (lokal) wird nichts versendet, nur gespeichert und ein Hinweis ins Log geschrieben.
+// Termine kommen aus public/aufgekratzt/termine.json (öffentlich, nur öffentliche Angaben).
+const AUFGEKRATZT_ANMELDUNGEN_FILE = path.join(DATA_DIR, 'aufgekratzt-anmeldungen.json');
+const AUFGEKRATZT_TERMINE_FILE = path.join(__dirname, 'public', 'aufgekratzt', 'termine.json');
+const aufgekratztVersuche = new Map();   // IP → Zeitstempel, höchstens eine Stunde im Arbeitsspeicher
+setInterval(() => {
+  const grenze = Date.now() - 60 * 60 * 1000;
+  for (const [ip, liste] of aufgekratztVersuche) if (liste.every((t) => t < grenze)) aufgekratztVersuche.delete(ip);
+}, 5 * 60 * 1000).unref();
+function ladeAufgekratztAnmeldungen() {
+  try { return JSON.parse(fs.readFileSync(AUFGEKRATZT_ANMELDUNGEN_FILE, 'utf8')); } catch { return []; }
+}
+function speichereAufgekratztAnmeldungen(liste) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = AUFGEKRATZT_ANMELDUNGEN_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(liste, null, 1));
+  fs.renameSync(tmp, AUFGEKRATZT_ANMELDUNGEN_FILE);
+}
+function ladeAufgekratztTermine() {
+  try { return (JSON.parse(fs.readFileSync(AUFGEKRATZT_TERMINE_FILE, 'utf8')).termine || []).filter((t) => t && t.id); } catch { return []; }
+}
+const akText = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
+const akZeile = (v, max) => akText(v, max).replace(/\s+/g, ' ');
+const AK_MAIL_RE = /^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i;
+const AK_ARTEN = ['Lied / Gesang', 'Band', 'Instrument', 'Chor oder Gruppe', 'Comedy', 'Poetry Slam / Text', 'Tanz', 'Theater', 'Zauberei / Akrobatik', 'etwas anderes'];
+function akBelegung(liste) {   // Personen je Termin und Workshop
+  const b = {};
+  for (const a of liste) if (a.art === 'workshop' && a.termin?.id && a.workshop?.id) {
+    b[a.termin.id] = b[a.termin.id] || {};
+    b[a.termin.id][a.workshop.id] = (b[a.termin.id][a.workshop.id] || 0) + (a.personen || 1);
+  }
+  return b;
+}
+app.get('/aufgekratzt/api/captcha', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(createCaptcha());
+});
+app.get('/aufgekratzt/api/belegung', (req, res) => {
+  // nur Zahlen, keine Namen
+  res.set('Cache-Control', 'no-store').json({ belegt: akBelegung(ladeAufgekratztAnmeldungen()) });
+});
+app.post('/aufgekratzt/api/anmeldung', async (req, res) => {
+  const ip = besucherIp(req), jetzt = Date.now();
+  const versuche = (aufgekratztVersuche.get(ip) || []).filter((t) => jetzt - t < 60 * 60 * 1000);
+  if (versuche.length >= 12) return res.status(429).json({ ok: false, error: 'Zu viele Anmeldungen in kurzer Zeit. Bitte versuch es später noch einmal oder schreib uns an info@kreatief-neckarsulm.de.' });
+  versuche.push(jetzt); aufgekratztVersuche.set(ip, versuche);
+
+  const b = req.body || {};
+  if (b.website) return res.json({ ok: true });   // Honeypot: Bots bekommen ein „ok“, gespeichert wird nichts
+  const fehler = (text, extra = {}) => res.status(400).json({ ok: false, error: text, ...extra });
+  const art = String(b.art || '');
+  if (!['partner', 'workshop', 'openstage'].includes(art)) return fehler('Unbekanntes Formular.');
+  const name = akZeile(b.name, 100), email = akZeile(b.email, 150), telefon = akZeile(b.telefon, 40);
+  if (!name || !email) return fehler('Bitte fülle alle Pflichtfelder aus.');
+  if (!AK_MAIL_RE.test(email)) return fehler('Bitte gib eine gültige E-Mail-Adresse ein.');
+  if (telefon && !/^[0-9+()\/\s.-]{5,40}$/.test(telefon)) return fehler('Die Telefonnummer sieht nicht richtig aus.');
+  if (b.datenschutz !== true && b.datenschutz !== 'true' && b.datenschutz !== 'on') return fehler('Bitte bestätige die Datenschutz-Einwilligung.');
+  if (!verifyCaptcha(b.captchaToken, b.captchaAnswer)) return fehler('Die Rechenaufgabe wurde nicht richtig gelöst (oder ist abgelaufen). Bitte noch einmal versuchen.', { captchaExpired: true });
+
+  const eintrag = { id: crypto.randomBytes(8).toString('hex'), zeit: new Date().toISOString(), art, name, email, telefon };
+  let betreff, zeilen;
+  const liste = ladeAufgekratztAnmeldungen();
+  if (art === 'partner') {
+    const ortWahl = akZeile(b.ort, 80);
+    const ort = ortWahl === 'anderer Ort' ? akZeile(b.ort_anders, 80) : ortWahl;
+    if (!ort) return fehler('Bitte gib euren Ort an.');
+    Object.assign(eintrag, { organisation: akZeile(b.organisation, 120), ort, nachricht: akText(b.nachricht, 3000) });
+    betreff = `Aufgekratzt: Partner vor Ort – ${ort} (${name})`;
+    zeilen = [`Neue Meldung „Partner vor Ort“ über aufgekratzt.com`, '', `Name: ${name}`, `Verein/Gruppe: ${eintrag.organisation || '–'}`,
+      `Ort: ${ort}`, `E-Mail: ${email}`, `Telefon: ${telefon || '–'}`, '', 'Nachricht/Ideen:', eintrag.nachricht || '–'];
+  } else {
+    const termin = ladeAufgekratztTermine().find((t) => t.id === String(b.termin || ''));
+    if (!termin) return fehler('Diesen Termin gibt es (noch) nicht.');
+    const [y, m, d] = String(termin.datum || '').split('-').map(Number);
+    const terminTag = new Date(y, m - 1, d, 23, 59);
+    if (!(terminTag.getTime() >= Date.now())) return fehler('Für diesen Termin ist keine Anmeldung mehr möglich.');
+    eintrag.termin = { id: termin.id, ort: termin.ort, datum: termin.datum };
+    const terminText = `${termin.ort}, ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
+    if (art === 'workshop') {
+      const ws = (termin.programm?.workshops || []).find((w) => w.id === String(b.workshop || ''));
+      if (!ws) return fehler('Bitte wähle einen Workshop aus.');
+      const personen = parseInt(b.personen, 10);
+      if (!(personen >= 1 && personen <= 10)) return fehler('Bitte gib an, wie viele Personen (eine bis zehn) du anmeldest.');
+      if (ws.plaetze) {
+        const belegt = akBelegung(liste)[termin.id]?.[ws.id] || 0;
+        if (belegt + personen > ws.plaetze) return fehler(belegt >= ws.plaetze ? 'Dieser Workshop ist leider schon ausgebucht.' : `In diesem Workshop sind nur noch ${ws.plaetze - belegt} Plätze frei.`);
+      }
+      Object.assign(eintrag, { workshop: { id: ws.id, titel: ws.titel }, personen, anmerkung: akText(b.anmerkung, 2000) });
+      betreff = `Aufgekratzt: Workshop-Anmeldung ${terminText} – ${ws.titel} (${name})`;
+      zeilen = [`Neue Workshop-Anmeldung über aufgekratzt.com`, '', `Termin: ${terminText}`, `Workshop: ${ws.titel}`, `Personen: ${personen}`,
+        `Name: ${name}`, `E-Mail: ${email}`, `Telefon: ${telefon || '–'}`, '', 'Anmerkung:', eintrag.anmerkung || '–'];
+    } else {
+      if (!termin.programm?.open_stage) return fehler('Für diesen Termin gibt es keine Open Stage.');
+      const actArt = akZeile(b.act_art, 60), beschreibung = akText(b.beschreibung, 2000), personen = parseInt(b.personen, 10);
+      if (!AK_ARTEN.includes(actArt)) return fehler('Bitte wähle die Art deines Auftritts.');
+      if (!beschreibung) return fehler('Bitte beschreib kurz, was du zeigen möchtest.');
+      if (!(personen >= 1 && personen <= 30)) return fehler('Bitte gib an, wie viele Personen auf der Bühne stehen.');
+      Object.assign(eintrag, { act_art: actArt, beschreibung, technik: akText(b.technik, 1000), personen });
+      betreff = `Aufgekratzt: Open Stage ${terminText} – ${actArt} (${name})`;
+      zeilen = [`Neue Open-Stage-Anmeldung über aufgekratzt.com`, '', `Termin: ${terminText}`, `Name/Act: ${name}`, `Art: ${actArt}`,
+        `Personen auf der Bühne: ${personen}`, `E-Mail: ${email}`, `Telefon: ${telefon || '–'}`, '', 'Beschreibung:', beschreibung, '', 'Technik:', eintrag.technik || '–'];
+    }
+  }
+  try {
+    liste.push(eintrag);
+    speichereAufgekratztAnmeldungen(liste);
+  } catch (e) {
+    console.error('Aufgekratzt: Anmeldung nicht gespeichert:', e.message);
+    return res.status(500).json({ ok: false, error: 'Das hat leider nicht geklappt. Bitte schreib uns an info@kreatief-neckarsulm.de.' });
+  }
+  const transporter = getMailTransporter();
+  if (!transporter) {
+    console.log(`Aufgekratzt: Anmeldung ${eintrag.id} (${art}) gespeichert – Mailversand nicht konfiguriert, keine Mail gesendet.`);
+  } else {
+    transporter.sendMail({
+      from: process.env.MAIL_FROM || process.env.SMTP_USER,
+      to: process.env.AUFGEKRATZT_MAIL_TO || process.env.CONTACT_TO || loadSettings().email,
+      replyTo: email, subject: betreff, text: zeilen.join('\n'),
+    }).catch((e) => console.error('Aufgekratzt: Benachrichtigung fehlgeschlagen (Anmeldung ist gespeichert):', e.message));
+  }
+  res.json({ ok: true });
 });
 app.get(['/voctails', '/voctails/'], (req, res) => res.sendFile(VOCTAILS_PAGE));
 app.get('/voctails/intern', (req, res, next) => {

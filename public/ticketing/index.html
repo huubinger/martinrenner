@@ -53,6 +53,10 @@ small{color:var(--mut);font-size:13px}
 .ph .when{color:var(--mut);font-size:14px}.ph .soll{font:600 20px/1.2 "Inter Tight",sans-serif;color:#fff}
 .ins{margin:0;padding-left:18px;color:var(--mut)}.ins li{margin:4px 0}
 @media(max-width:600px){.ph{grid-template-columns:1fr;gap:4px}.zl{grid-template-columns:1fr}}
+.wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.wk .big{font-size:clamp(36px,6vw,52px)}
+svg.wc{height:300px}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
 @media(max-width:600px){.yr{grid-template-columns:7.5em 1fr 4em;font-size:13px}}
 </style></head><body><main>
 <h1 id="stand">Ticketverkauf · lädt …</h1>
@@ -62,6 +66,8 @@ small{color:var(--mut);font-size:13px}
 <div id="years"></div>
 <h2>Das Album – jede Show</h2>
 <div class="shows" id="shows"></div>
+<h2>Werbung und Verkauf</h2>
+<div id="wb"></div>
 <h2>Verlauf: Tage vor der Derniere</h2>
 <div class="lg" id="lg"></div>
 <svg id="ch"></svg>
@@ -101,6 +107,8 @@ Promise.all([get('daten.json'),get('live.json').catch(()=>null)]).then(([D,L])=>
     const mx=Math.max(...A.shows.map(s=>s.cap));
     document.getElementById('shows').innerHTML=A.shows.map(s=>`<div class="sh${s.sold?'':' zero'}"><span class="d">${wd(s.date)} ${dts(s.date)}</span><span class="b" title="${esc(s.name)}"><i style="width:${s.sold/mx*100}%"></i></span><span class="n">${fmt(s.sold)}</span></div>`).join('');
   }
+  // Werbung neben Verkauf
+  if(A)get('werbung.json').then(W=>werbung(A,W)).catch(e=>{document.getElementById('wb').innerHTML=`<p class="hint">Werbedaten nicht erreichbar: ${esc(e.message)}</p>`});
   // Ziel + Soll-Pfad
   const Z=D.ziel;
   const sollAt=ds=>{const t=day(ds),p=Z.soll;if(t<=day(p[0][0]))return p[0][1];for(let i=1;i<p.length;i++)if(t<=day(p[i][0])){const a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(t-day(a[0]))/(day(b[0])-day(a[0]))}return p.at(-1)[1]};
@@ -154,6 +162,72 @@ Promise.all([get('daten.json'),get('live.json').catch(()=>null)]).then(([D,L])=>
     const tab=m.length?`<table><thead><tr><th>WhatsApp-Meldung</th><th class="r">Tage vor Derniere</th><th class="r">Stand</th><th>Text</th></tr></thead><tbody>${m.map(p=>`<tr><td>${dt(p.d)}</td><td class="r">${-p.x}</td><td class="r">${p.z==='>'?'>':p.z==='<'?'<':''}${fmt(p.n)}</td><td>${esc(p.t||'')}</td></tr>`).join('')}</tbody></table>`:'';
     return `<details><summary>${esc(s.name)}${s.endsumme?' · '+fmt(s.endsumme)+' Tickets':''}</summary>${bars}${tab}<p><small>Quelle: ${esc(s.quelle||'')}</small></p></details>`}).join('');
 }).catch(e=>{document.getElementById('stand').textContent='Fehler beim Laden: '+e.message});
+function werbung(A,W){
+  const el=document.getElementById('wb');
+  const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
+  const eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:n<100?2:0,maximumFractionDigits:n<100?2:0});
+  // Rabatt-Shows = die ersten drei Termine (Code WEIHNACHTSALBUM)
+  const RD=new Set(A.shows.slice(0,3).map(x=>x.date));
+  const rabSum=o=>o?Object.entries(o).reduce((s,[k,v])=>s+(RD.has(k.slice(0,10))?v:0),0):null;
+  const ende=new Map(A.verlauf.map(x=>[x.d,x.n]));
+  const st=A.start||{},sT=A.showTage||{},sS=A.showStart||{};
+  const jetztRab=A.shows.reduce((s,x)=>s+(RD.has(x.date)?x.sold:0),0);
+  // Stand zu Beginn eines Tages: erster Wert des Tages, sonst letzter Wert des Vortags; morgen = jetzt
+  const S=t=>{const d=iso(t),dv=iso(t-1);if(t>today)return [A.sold,jetztRab];if(st[d]!=null)return [st[d],sS[d]?rabSum(sS[d]):(sT[dv]?rabSum(sT[dv]):null)];if(ende.has(dv))return [ende.get(dv),sT[dv]?rabSum(sT[dv]):null];return null};
+  const ad=new Map((W.tage||[]).map(x=>[x.d,x]));
+  const ersterWerbetag=(W.tage||[]).find(t=>t.euro>0);
+  const start=Math.max(day(A.verlauf[0].d),ersterWerbetag?day(ersterWerbetag.d)-14:-1e9);
+  const tage=[];let last=null,lastT=null;
+  for(let t=start;t<=today;t++){
+    const d=iso(t);const s0=S(t);if(s0&&!last){last=s0;lastT=t}
+    const s1=S(t+1);let neu=null,rab=null,luecke=null;
+    if(s1&&last){neu=s1[0]-last[0];rab=s1[1]!=null&&last[1]!=null?s1[1]-last[1]:null;if(lastT<t)luecke=iso(lastT);last=s1;lastT=t+1}
+    const w=ad.get(d)||{euro:0,klicks:0,lpv:0,reichweite:0,impressionen:0};
+    tage.push({d,neu,rab,w,luecke,heute:t===today});
+  }
+  const mitW=tage.filter(t=>t.w.euro>0),mitWv=mitW.filter(t=>!t.heute),ohneW=tage.filter(t=>t.w.euro===0&&t.neu!=null&&day(t.d)<today);
+  const sum=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
+  const euroGes=sum(W.tage||[],t=>t.euro),lpvGes=sum(W.tage||[],t=>t.lpv),klGes=sum(W.tage||[],t=>t.klicks);
+  const neuW=sum(mitW,t=>t.neu),rabW=sum(mitW,t=>t.rab);
+  const avg=a=>{const b=a.filter(t=>t.neu!=null);return b.length?sum(b,t=>t.neu)/b.length:null};
+  const aW=avg(mitWv),aO=avg(ohneW);
+  let h='';
+  if(W.fehler)h+=`<p class="hint">⚠ Werbedaten: ${esc(W.fehler)}</p>`;
+  const kamp=(W.kampagnen||[]).map(k=>`${esc(k.name)} (${dts(k.von)}–${dts(k.bis)})`).join(', ');
+  if(!mitW.length){
+    h+=`<div class="card"><div class="lbl" style="margin:0">Noch keine Werbetage mit Ausgaben${kamp?' · '+kamp:''}. Sobald die Kampagne läuft (Weihnachtsrabatt ab 17.12., 8 Uhr), erscheinen hier jeden Tag Werbe-Euro, Klicks und verkaufte Tickets nebeneinander.</div></div>`;
+  }else{
+    h+=`<div class="wk">
+      <div class="card"><div class="big" style="color:var(--rose)">${eur(euroGes)}</div><div class="lbl">Werbung ausgegeben · ${fmt(klGes)} Link-Klicks · ${fmt(lpvGes)} Shop-Aufrufe${lpvGes?' · '+eur(euroGes/lpvGes)+' je Aufruf':''}</div></div>
+      <div class="card"><div class="big blue">${fmt(neuW)}</div><div class="lbl">Tickets verkauft an ${mitW.length} Werbetagen · davon <b style="color:#ffd36e">${fmt(rabW)}</b> für die drei Rabatt-Shows</div></div>
+      <div class="card"><div class="big">${aW!=null?fmt(aW):'–'}<span style="font-size:.45em;color:var(--mut)"> / Tag</span></div><div class="lbl">mit Werbung (ohne heute) · ohne Werbung ${aO!=null?'<b style="color:#fff">'+fmt(aO)+'</b> / Tag ('+ohneW.length+' Tage)':'noch kein Vergleichstag'}</div></div>
+    </div>`;
+  }
+  h+=`<div class="lg" style="margin-top:16px"><span><i style="background:var(--blue)"></i>Tickets am Tag (übrige Shows)</span><span><i style="background:#ffd36e"></i>Tickets Rabatt-Shows 18.–20.06.</span><span><i style="background:var(--rose)"></i>Werbe-Euro am Tag</span></div><svg class="wc" id="wc"></svg>
+  <p class="hint">Zeigt einen zeitlichen Zusammenhang, keinen Beweis: Auch Newsletter, Feiertage und Mundpropaganda wirken. Gutes Zeichen für die Werbung: An Werbetagen steigen vor allem die gelben Balken, denn der Code WEIHNACHTSALBUM gilt nur für die ersten drei Shows. Tickets am Tag = Zuwachs von Tagesbeginn bis zum nächsten Tagesbeginn (Stornos ziehen ab); Ø mit Werbung ohne den laufenden Tag.${kamp?' Kampagnen: '+kamp+'.':''}</p>
+  <details><summary>Tageswerte</summary><table><thead><tr><th>Tag</th><th class="r">Werbe-€</th><th class="r">Impressionen</th><th class="r">Link-Klicks</th><th class="r">Shop-Aufrufe</th><th class="r">Tickets</th><th class="r">davon Rabatt-Shows</th></tr></thead><tbody>${tage.slice().reverse().map(t=>`<tr><td>${wd(t.d)} ${dt(t.d)}${t.heute?' <small>(läuft)</small>':''}${t.luecke?' <small>(seit '+dts(t.luecke)+')</small>':''}</td><td class="r">${t.w.euro?eur(t.w.euro):'–'}</td><td class="r">${t.w.impressionen?fmt(t.w.impressionen):'–'}</td><td class="r">${t.w.klicks?fmt(t.w.klicks):'–'}</td><td class="r">${t.w.lpv?fmt(t.w.lpv):'–'}</td><td class="r">${t.neu==null?'–':fmt(t.neu)}</td><td class="r">${t.rab==null?'–':fmt(t.rab)}</td></tr>`).join('')}</tbody></table></details>`;
+  el.innerHTML=h;
+  const svg=document.getElementById('wc');
+  const draw=()=>{
+    const Wd=svg.clientWidth,Hh=svg.clientHeight,l=44,r=56,t=14,b=30,n=tage.length;
+    const ymax=Math.max(10,...tage.map(x=>Math.max(x.neu||0,x.rab||0)))*1.15,emax=Math.max(10,...tage.map(x=>x.w.euro))*1.15;
+    const bw=(Wd-l-r)/n,X=i=>l+i*bw,Y=v=>t+(1-v/ymax)*(Hh-t-b),E=v=>t+(1-v/emax)*(Hh-t-b);
+    let g='';
+    tage.forEach((x,i)=>{if(x.w.euro>0)g+=`<rect x="${X(i)}" y="${t}" width="${bw}" height="${Hh-t-b}" fill="#ff8fa3" fill-opacity=".07"/>`});
+    for(let k=0;k<=4;k++){const v=ymax/1.15*k/4;g+=`<line x1="${l}" x2="${Wd-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#3a2a42"/><text x="${l-8}" y="${Y(v)+4}" fill="#8fd3ff" font-size="12" text-anchor="end">${fmt(v)}</text><text x="${Wd-r+8}" y="${E(emax/1.15*k/4)+4}" fill="#ff8fa3" font-size="12">${fmt(emax/1.15*k/4)} €</text>`}
+    const step=Math.ceil(n/12);
+    tage.forEach((x,i)=>{
+      const pad=Math.min(4,bw*.15),w=bw-2*pad;
+      if(x.neu!=null&&x.neu>0){const rb=Math.max(0,Math.min(x.neu,x.rab||0));g+=`<rect x="${X(i)+pad}" y="${Y(x.neu)}" width="${w}" height="${Y(rb)-Y(x.neu)}" fill="#8fd3ff" rx="2"/>`;if(rb)g+=`<rect x="${X(i)+pad}" y="${Y(rb)}" width="${w}" height="${Y(0)-Y(rb)}" fill="#ffd36e"/>`}
+      g+=`<rect x="${X(i)}" y="${t}" width="${bw}" height="${Hh-t-b}" fill="transparent"><title>${wd(x.d)} ${dt(x.d)}: ${x.neu==null?'–':fmt(x.neu)} Tickets (${x.rab==null?'–':fmt(x.rab)} Rabatt-Shows) · ${eur(x.w.euro)} Werbung · ${fmt(x.w.klicks)} Klicks</title></rect>`;
+      if(i%step===0)g+=`<text x="${X(i)+bw/2}" y="${Hh-8}" fill="#b9a9c9" font-size="12" text-anchor="middle">${dts(x.d)}</text>`;
+    });
+    const i0=Math.max(0,tage.findIndex(x=>x.w.euro>0)-1);const pts=tage.map((x,i)=>`${X(i)+bw/2},${E(x.w.euro)}`).slice(i0).join(' ');
+    if(mitW.length)g+=`<polyline fill="none" stroke="#ff8fa3" stroke-width="2.5" stroke-linejoin="round" points="${pts}"/>`+tage.map((x,i)=>x.w.euro>0?`<circle cx="${X(i)+bw/2}" cy="${E(x.w.euro)}" r="3.5" fill="#ff8fa3"/>`:'').join('');
+    svg.setAttribute('viewBox',`0 0 ${Wd} ${Hh}`);svg.innerHTML=g;
+  };
+  new ResizeObserver(draw).observe(svg);
+}
 }
 </script>
 </body></html>
