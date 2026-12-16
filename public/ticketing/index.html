@@ -40,10 +40,24 @@ small{color:var(--mut);font-size:13px}
 .yr .s{grid-column:2/4;color:var(--mut);font-size:13px;margin-top:-6px}
 .mini{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;align-items:end;height:70px;margin:12px 0 4px}
 .mini i{display:block;border-radius:2px 2px 0 0}
+.zl{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;align-items:center;background:var(--card);border-radius:16px;padding:18px 20px;margin-top:14px}
+.zl .k{font:300 44px/1 "Inter Tight",sans-serif}
+.track{position:relative;height:14px;background:var(--line);border-radius:7px}
+.track i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:7px}
+.track b{position:absolute;top:-5px;bottom:-5px;width:3px;background:#fff;border-radius:2px}
+.ph{display:grid;grid-template-columns:8.5em 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.ph.now{background:linear-gradient(90deg,#8fd3ff14,transparent);border-left:3px solid var(--blue);padding-left:10px}
+.ph.done{opacity:.55}
+.ph h3{margin:0 0 4px;font:600 16px/1.3 Inter,sans-serif}
+.ph ul{margin:0;padding-left:18px}.ph li{margin:3px 0}
+.ph .when{color:var(--mut);font-size:14px}.ph .soll{font:600 20px/1.2 "Inter Tight",sans-serif;color:#fff}
+.ins{margin:0;padding-left:18px;color:var(--mut)}.ins li{margin:4px 0}
+@media(max-width:600px){.ph{grid-template-columns:1fr;gap:4px}.zl{grid-template-columns:1fr}}
 @media(max-width:600px){.yr{grid-template-columns:7.5em 1fr 4em;font-size:13px}}
 </style></head><body><main>
 <h1 id="stand">Ticketverkauf · lädt …</h1>
 <div class="hero" id="hero"></div>
+<div id="ziel"></div>
 <h2>Endzahlen je Jahrgang</h2>
 <div id="years"></div>
 <h2>Das Album – jede Show</h2>
@@ -51,6 +65,8 @@ small{color:var(--mut);font-size:13px}
 <h2>Verlauf: Tage vor der Derniere</h2>
 <div class="lg" id="lg"></div>
 <svg id="ch"></svg>
+<div id="plan"></div>
+<h2>Vorjahre im Detail</h2>
 <div id="det"></div>
 <p style="margin-top:18px"><small>Das Album: live aus dem Kreatief-Backend (verkauft = Plätze − frei, stündlich, Tagesstände werden gespeichert). 2024–2026: Bestellungen aus dem Backend inkl. Abendkasse, Datum auf den Monat genau aus der Bestellnummer. 2023: nur WhatsApp-Meldungen (Punkte), „&gt;“ = mindestens.</small></p>
 </main>
@@ -81,9 +97,25 @@ Promise.all([get('daten.json'),get('live.json').catch(()=>null)]).then(([D,L])=>
       <div class="card"><div class="lbl" style="margin:0 0 8px">Beim gleichen Abstand (${rest} Tage vor der Derniere) hatten</div>
         ${H.map(s=>{const v=atS(s,-rest);if(v===null)return `<div style="${row}"><span class="delta" style="color:${s.farbe};opacity:.5">–</span><span class="lbl" style="margin:0">${esc(short(s.name))} <small>(keine Zahl so früh)</small></span></div>`;const d=A.sold-v;return `<div style="${row}"><span class="delta" style="color:${s.farbe}">${fmt(v)}</span><span class="lbl" style="margin:0">${esc(short(s.name))}</span><span class="${d>=0?'up':'down'}" style="font-weight:600">${d>=0?'+':'−'}${fmt(Math.abs(d))}</span></div>`}).join('')}</div>
       <div class="card"><div class="big">${rest}</div><div class="lbl">Tage bis zur Derniere am ${dt(A.derniere)} · Premiere ${dt(A.premiere)}</div>
-        ${F.endsumme?`<div class="lbl" style="margin-top:12px">Bis zum Endstand von ${esc(short(F.name))} (${fmt(F.endsumme)}) fehlen noch <b style="color:#fff">${fmt(Math.max(0,F.endsumme-A.sold))}</b></div>`:''}</div>`;
+        ${D.ziel?`<div class="lbl" style="margin-top:12px">Bis ${fmt(D.ziel.tickets)} fehlen noch <b style="color:#fff">${fmt(Math.max(0,D.ziel.tickets-A.sold))}</b> – das sind ≈ ${fmt(Math.max(0,D.ziel.tickets-A.sold)/Math.max(1,rest/7))} pro Woche</div>`:''}</div>`;
     const mx=Math.max(...A.shows.map(s=>s.cap));
     document.getElementById('shows').innerHTML=A.shows.map(s=>`<div class="sh${s.sold?'':' zero'}"><span class="d">${wd(s.date)} ${dts(s.date)}</span><span class="b" title="${esc(s.name)}"><i style="width:${s.sold/mx*100}%"></i></span><span class="n">${fmt(s.sold)}</span></div>`).join('');
+  }
+  // Ziel + Soll-Pfad
+  const Z=D.ziel;
+  const sollAt=ds=>{const t=day(ds),p=Z.soll;if(t<=day(p[0][0]))return p[0][1];for(let i=1;i<p.length;i++)if(t<=day(p[i][0])){const a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(t-day(a[0]))/(day(b[0])-day(a[0]))}return p.at(-1)[1]};
+  if(Z&&A){
+    const tds=new Date(today*864e5).toISOString().slice(0,10),soll=sollAt(tds),gap=A.sold-soll;
+    const ph=Z.phasen.find(p=>day(p.bis)>=today);const sp=ph?sollAt(ph.bis):Z.tickets;
+    const wks=ph?Math.max(1,(day(ph.bis)-today)/7):1;
+    document.getElementById('ziel').innerHTML=`<div class="zl"><div><div class="k">${fmt(Z.tickets)}</div><div class="lbl">Ziel ${esc(Z.musical)}</div></div>
+      <div><div class="track"><i style="width:${A.sold/Z.tickets*100}%"></i><b style="left:${soll/Z.tickets*100}%" title="Soll heute"></b></div>
+      <div style="${row}"><span>Soll heute <b>${fmt(soll)}</b></span><span>Ist <b class="blue">${fmt(A.sold)}</b></span><span class="${gap>=0?'up':'down'}" style="font-weight:600">${gap>=0?'+':'−'}${fmt(Math.abs(gap))}</span>
+      ${ph?`<span class="lbl" style="margin:0">Bis ${dt(ph.bis)} Soll ${fmt(sp)} → nötig ≈ ${fmt(Math.max(0,(sp-A.sold)/wks))} pro Woche</span>`:''}</div></div></div>`;
+    const P=Z.phasen;
+    document.getElementById('plan').innerHTML=`<h2>Plan für ${fmt(Z.tickets)} Tickets</h2>
+      <ul class="ins">${Z.erkenntnisse.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>
+      <div style="margin-top:16px">${P.map((p,i)=>{const from=i?P[i-1].bis:null;const st=day(p.bis)<today?'done':(from===null||day(from)<today)?'now':'';return `<div class="ph ${st}"><div><div class="when">${from?dts(new Date((day(from)+1)*864e5).toISOString())+' – ':'bis '}${dt(p.bis)}</div><div class="soll">${fmt(sollAt(p.bis))}</div><div class="when">Soll am Ende</div></div><div><h3>${esc(p.titel)}</h3><ul>${p.punkte.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`}).join('')}</div>`;
   }
   // Endzahlen
   const yrs=[];
@@ -97,14 +129,15 @@ Promise.all([get('daten.json'),get('live.json').catch(()=>null)]).then(([D,L])=>
   document.getElementById('lg').innerHTML=S.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join('');
   const svg=document.getElementById('ch');
   const draw=()=>{
-    const W=svg.clientWidth,Hh=svg.clientHeight,l=52,r=14,t=12,b=30,xmin=-280,ymax=5500;
+    const W=svg.clientWidth,Hh=svg.clientHeight,l=52,r=14,t=12,b=30,xmin=-280,ymax=7500;
     const X=x=>l+(x-xmin)/(0-xmin)*(W-l-r),Y=y=>t+(1-y/ymax)*(Hh-t-b);
     let g='';
-    for(let y=0;y<=5000;y+=1000)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#3a2a42"/><text x="${l-8}" y="${Y(y)+4}" fill="#b9a9c9" font-size="12" text-anchor="end">${fmt(y)}</text>`;
+    for(let y=0;y<=7000;y+=1000)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#3a2a42"/><text x="${l-8}" y="${Y(y)+4}" fill="#b9a9c9" font-size="12" text-anchor="end">${fmt(y)}</text>`;
     for(let x=-270;x<=0;x+=30)g+=`<text x="${X(x)}" y="${Hh-8}" fill="#b9a9c9" font-size="12" text-anchor="${x?'middle':'end'}">${x?x:'Derniere'}</text>`;
     const px=day(F.premiere)-day(F.derniere);
     g+=`<line x1="${X(px)}" x2="${X(px)}" y1="${t}" y2="${Hh-b}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 4"/><text x="${X(px)-6}" y="${t+12}" fill="#b9a9c9" font-size="12" text-anchor="end">Premiere</text>`;
     if(A){const xr=today-day(A.derniere);g+=`<line x1="${X(xr)}" x2="${X(xr)}" y1="${t}" y2="${Hh-b}" stroke="#8fd3ff" stroke-opacity=".6"/><text x="${X(xr)+6}" y="${t+12}" fill="#8fd3ff" font-size="12">heute</text>`}
+    if(Z&&A){const zp=Z.soll.map(([d0,n])=>X(day(d0)-day(A.derniere))+','+Y(n)).join(' ');g+=`<polyline fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="7 6" points="${zp}"/><text x="${X(0)-4}" y="${Y(Z.tickets)-8}" fill="#fff" font-size="13" font-weight="600" text-anchor="end">Ziel ${fmt(Z.tickets)}</text>`}
     S.forEach(s=>{if(!s.pts.length)return;
       if(s.pts.length>1)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="${s.live?3.5:2.5}" stroke-linejoin="round" points="${s.pts.map(p=>X(p.x)+','+Y(p.n)).join(' ')}"/>`;
       if(s.dots)s.pts.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.n)}" r="${s.live?6:3.5}" fill="${s.c}"><title>${dt(p.d)}: ${fmt(p.n)}</title></circle>`);
