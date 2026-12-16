@@ -1,0 +1,12 @@
+/* Impressum + Datenschutz für „Aufgekratzt“ – gleiche Farben und Schrift wie die Startseite */
+@font-face{font-family:'Zilla Slab';font-weight:400;font-display:swap;src:url(/aufgekratzt/zilla-400.woff2) format('woff2')}
+@font-face{font-family:'Zilla Slab';font-weight:700;font-display:swap;src:url(/aufgekratzt/zilla-700.woff2) format('woff2')}
+:root{color-scheme:dark}
+body{margin:0;background:#1d0f33;color:#f3eefa;font:400 18px/1.6 'Zilla Slab',Georgia,serif}
+main{max-width:760px;margin:0 auto;padding:40px 22px 70px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.1;margin:10px 0 18px;color:#b48ee6}
+h2{font-size:21px;margin:30px 0 6px;color:#e8c46a}
+p{margin:0 0 12px}
+a{color:#6fe3c4}
+.klein{font-size:15px;color:#c7b8dd}
+.zurueck{font-size:15px;margin:0}
