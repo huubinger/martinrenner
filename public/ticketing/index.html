@@ -26,7 +26,7 @@ h2{font:600 19px/1.2 "Inter Tight",sans-serif;margin:36px 0 12px}
 svg{width:100%;height:380px;display:block}
 .lg{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut);margin-bottom:6px}
 .lg i{display:inline-block;width:20px;height:3px;vertical-align:middle;margin-right:6px}
-details{margin-top:30px;background:var(--card);border-radius:16px;padding:14px 18px}
+details{margin-top:12px;background:var(--card);border-radius:16px;padding:14px 18px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:400}
@@ -41,9 +41,9 @@ small{color:var(--mut);font-size:13px}
 <h2>Vergleich: Tage vor der Derniere</h2>
 <div class="lg" id="lg"></div>
 <svg id="ch"></svg>
-<details><summary>FESTgefahren 2026 – alle Meldungen</summary><table id="tb"><thead><tr><th>Datum</th><th class="r">Tage vor Derniere</th><th class="r">Stand</th><th class="r">pro Woche</th></tr></thead><tbody></tbody></table>
-<table id="ab"><thead><tr><th>Einzelne Abende</th><th class="r">verkauft</th><th>Meldung</th></tr></thead><tbody></tbody></table></details>
-<p style="margin-top:18px"><small>Das Album: live aus dem Kreatief-Backend (verkauft = Plätze − frei, stündlich, Tagesstände werden gespeichert). FESTgefahren: Stände aus der WhatsApp-Gruppe, „&gt;“ = mindestens.</small></p>
+<div id="det"></div>
+<details><summary>Einzelne Abende</summary><table id="ab"><thead><tr><th>Datum</th><th>Musical</th><th class="r">verkauft</th></tr></thead><tbody></tbody></table></details>
+<p style="margin-top:18px"><small>Das Album: live aus dem Kreatief-Backend (verkauft = Plätze − frei, stündlich, Tagesstände werden gespeichert). Frühere Jahrgänge: Stände aus den WhatsApp-Gruppen, „&gt;“ = mindestens, gestrichelt = nur aus Vergleichsangaben.</small></p>
 </main>
 <script>
 {
@@ -56,24 +56,26 @@ const fmt=n=>Math.round(n).toLocaleString('de-DE');
 const now=new Date();const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
 const get=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(new Error(u+' '+r.status)));
 Promise.all([get('daten.json'),get('live.json').catch(()=>null)]).then(([D,L])=>{
-  const F={...D.shows[0]};F.pts=F.punkte.map(p=>({...p,x:day(p.d)-day(F.derniere)}));
+  const H=D.shows.map(s=>({...s,pts:s.punkte.map(p=>({...p,x:day(p.d)-day(s.derniere)}))}));
+  const F=H[0],T=H.find(s=>/tina/i.test(s.name));
   const A=L&&L.musicals&&L.musicals.find(m=>/album/i.test(m.name))||L&&L.musicals&&L.musicals[0];
-  const at=x=>{const p=F.pts;if(x<p[0].x)return p[0].n*Math.max(0,(x+300)/(p[0].x+300));for(let i=1;i<p.length;i++)if(x<=p[i].x){const a=p[i-1],b=p[i];return a.n+(b.n-a.n)*(x-a.x)/(b.x-a.x)}return p.at(-1).n};
+  const atS=(s,x)=>{const p=s.pts;if(x<p[0].x-14)return null;if(x<p[0].x)return p[0].n;for(let i=1;i<p.length;i++)if(x<=p[i].x){const a=p[i-1],b=p[i];return a.n+(b.n-a.n)*(x-a.x)/(b.x-a.x)}return p.at(-1).n};
+  const at=x=>atS(F,x);
   document.getElementById('stand').textContent=L?`Ticketverkauf · Stand ${new Date(L.stand).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})} Uhr`:'Ticketverkauf · Live-Daten gerade nicht erreichbar';
   if(A){
     const rest=day(A.derniere)-today, ref=at(-rest), diff=A.sold-ref;
     document.getElementById('hero').innerHTML=`
       <div class="card"><div class="big blue">${fmt(A.sold)}</div><div class="lbl">Tickets ${esc(A.name)} verkauft · ${A.shows.length} Shows</div>
         <div class="prog"><i style="width:${Math.max(.5,A.sold/A.cap*100)}%"></i></div><div class="lbl">${(A.sold/A.cap*100).toLocaleString('de-DE',{maximumFractionDigits:1})} % von ${fmt(A.cap)} Plätzen</div></div>
-      <div class="card"><div class="big rose">≈${fmt(ref)}</div><div class="lbl">FESTgefahren beim gleichen Abstand (${rest} Tage vor der Derniere)</div>
-        <div class="delta ${diff>=0?'up':'down'}" style="margin-top:10px">${diff>=0?'+':'−'}${fmt(Math.abs(diff))} ${diff>=0?'vorne':'hinten'}</div></div>
+      <div class="card"><div class="lbl" style="margin:0 0 8px">Beim gleichen Abstand (${rest} Tage vor der Derniere) hatten</div>
+        ${[F,T].filter(Boolean).map(s=>{const v=atS(s,-rest),d=A.sold-v;if(v===null)return `<div style="margin-top:6px"><span class="lbl" style="margin:0">${esc(s.name.replace(/ \d{4}$/,''))}: so früh noch keine Meldung (erste ${-s.pts[0].x} Tage vorher: ${fmt(s.pts[0].n)})</span></div>`;return `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px"><span class="delta" style="color:${s.farbe}">≈${fmt(v)}</span><span class="lbl" style="margin:0">${esc(s.name.replace(/ \d{4}$/,''))}</span><span class="${d>=0?'up':'down'}" style="font-weight:600">${d>=0?'+':'−'}${fmt(Math.abs(d))}</span></div>`}).join('')}</div>
       <div class="card"><div class="big">${rest}</div><div class="lbl">Tage bis zur Derniere am ${dt(A.derniere)} · Premiere ${dt(A.premiere)}</div>
-        <div class="lbl" style="margin-top:12px">FESTgefahren hatte am Ende über ${fmt(F.pts.at(-1).n)}</div></div>`;
+        <div class="lbl" style="margin-top:12px">Zum Vergleich am Ende: FESTgefahren über ${fmt(F.pts.at(-1).n)}${T?`, Tina ${esc(T.ende||'über '+fmt(T.pts.at(-1).n))}`:''}</div></div>`;
     const mx=Math.max(...A.shows.map(s=>s.cap));
     document.getElementById('shows').innerHTML=A.shows.map(s=>`<div class="sh${s.sold?'':' zero'}"><span class="d">${wd(s.date)} ${dts(s.date)}</span><span class="b" title="${esc(s.name)}"><i style="width:${s.sold/mx*100}%"></i></span><span class="n">${fmt(s.sold)}</span></div>`).join('');
   }
-  const S=[{name:'FESTgefahren 2026',c:'#ff8fa3',der:F.derniere,pre:F.premiere,pts:F.pts}];
-  if(A)S.push({name:A.name+' 2027',c:'#8fd3ff',der:A.derniere,pre:A.premiere,pts:A.verlauf.map(p=>({...p,x:day(p.d)-day(A.derniere)}))});
+  const S=H.map(s=>({name:s.name,c:s.farbe,dash:s.gestrichelt,der:s.derniere,pts:s.pts})).reverse();
+  if(A)S.push({name:A.name+' 2027',c:'#8fd3ff',der:A.derniere,pts:A.verlauf.map(p=>({...p,x:day(p.d)-day(A.derniere)}))});
   document.getElementById('lg').innerHTML=S.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)} · Derniere ${dt(s.der)}</span>`).join('');
   const svg=document.getElementById('ch');
   const draw=()=>{
@@ -86,15 +88,15 @@ Promise.all([get('daten.json'),get('live.json').catch(()=>null)]).then(([D,L])=>
     g+=`<line x1="${X(px)}" x2="${X(px)}" y1="${t}" y2="${H-b}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 4"/><text x="${X(px)-6}" y="${t+12}" fill="#b9a9c9" font-size="12" text-anchor="end">Premiere</text>`;
     if(A){const xr=today-day(A.derniere);g+=`<line x1="${X(xr)}" x2="${X(xr)}" y1="${t}" y2="${H-b}" stroke="#8fd3ff" stroke-opacity=".6"/><text x="${X(xr)+6}" y="${t+12}" fill="#8fd3ff" font-size="12">heute</text>`}
     S.forEach(s=>{if(!s.pts.length)return;
-      if(s.pts.length>1)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="3" points="${s.pts.map(p=>X(p.x)+','+Y(p.n)).join(' ')}"/>`;
+      if(s.pts.length>1)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="${s.dash?2:3}"${s.dash?' stroke-dasharray="6 5"':''} points="${s.pts.map(p=>X(p.x)+','+Y(p.n)).join(' ')}"/>`;
       s.pts.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.n)}" r="${s.pts.length>1?3.5:6}" fill="${s.c}"><title>${dt(p.d)}: ${fmt(p.n)}</title></circle>`);
-      const e=s.pts.at(-1);g+=`<text x="${X(e.x)+(e.x>-40?-8:8)}" y="${Y(e.n)-10}" fill="${s.c}" font-size="14" font-weight="600" text-anchor="${e.x>-40?'end':'start'}">${e.z==='>'?'>':''}${fmt(e.n)}</text>`;
+      const e=s.pts.at(-1);if(e.x>-40&&s!==S.find(q=>q.pts.length&&q.pts.at(-1).x>-40&&q.pts.at(-1).n>=Math.max(...S.filter(z=>z.pts.length&&z.pts.at(-1).x>-40).map(z=>z.pts.at(-1).n))))return;g+=`<text x="${X(e.x)+(e.x>-40?-8:8)}" y="${Y(e.n)-10}" fill="${s.c}" font-size="14" font-weight="600" text-anchor="${e.x>-40?'end':'start'}">${e.z==='>'?'>':''}${fmt(e.n)}</text>`;
     });
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
   };
   const ro=new ResizeObserver(draw);ro.observe(svg);
-  document.querySelector('#tb tbody').innerHTML=F.pts.map((p,i)=>{const q=F.pts[i-1];const w=q?Math.round((p.n-q.n)/((p.x-q.x)/7)):'';return `<tr><td>${dt(p.d)}</td><td class="r">${-p.x}</td><td class="r">${p.z==='>'?'>':p.z==='<'?'<':''}${fmt(p.n)}</td><td class="r">${w===''?'':fmt(w)}</td></tr>`}).join('');
-  document.querySelector('#ab tbody').innerHTML=D.abende.map(a=>`<tr><td>${dt(a.d)}</td><td class="r">${fmt(a.n)}</td><td>${esc(a.t)}</td></tr>`).join('');
+  document.getElementById('det').innerHTML=H.map(s=>`<details><summary>${esc(s.name)} – alle Meldungen</summary><table><thead><tr><th>Datum</th><th class="r">Tage vor Derniere</th><th class="r">Stand</th><th class="r">pro Woche</th><th>Meldung</th></tr></thead><tbody>${s.pts.map((p,i)=>{const q=s.pts[i-1];const w=q?Math.round((p.n-q.n)/((p.x-q.x)/7)):'';return `<tr><td>${dt(p.d)}</td><td class="r">${-p.x}</td><td class="r">${p.z==='>'?'>':p.z==='<'?'<':''}${fmt(p.n)}</td><td class="r">${w===''?'':fmt(w)}</td><td>${esc(p.t)}</td></tr>`}).join('')}</tbody></table><p><small>Quelle: ${esc(s.quelle||'')}</small></p></details>`).join('');
+  document.querySelector('#ab tbody').innerHTML=D.abende.map(a=>`<tr><td>${dt(a.d)}</td><td>${esc(a.show||'')}</td><td class="r">${fmt(a.n)}</td></tr>`).join('');
 }).catch(e=>{document.getElementById('stand').textContent='Fehler beim Laden: '+e.message});
 }
 </script>
