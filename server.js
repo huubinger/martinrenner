@@ -1326,6 +1326,18 @@ app.use((req, res, next) => {
       req.path === '/impressum.html' || req.path === '/datenschutz.html') return next();
   return res.redirect(301, 'https://www.martinrenner.de' + req.originalUrl);
 });
+// aufgekratzt.com (LOKAL-Tour „Aufgekratzt“): Startseite = public/aufgekratzt, Rubbelkarte + Rechtstexte laufen mit,
+// alles andere geht auf www.martinrenner.de.
+const AUFGEKRATZT_PAGE = path.join(__dirname, 'public', 'aufgekratzt', 'index.html');
+function isAufgekratztHost(req) { return /^(www\.)?aufgekratzt\.com$/i.test(req.hostname || ''); }
+app.use((req, res, next) => {
+  if (!isAufgekratztHost(req)) return next();
+  if (req.path === '/' || req.path === '/index.html') return res.sendFile(AUFGEKRATZT_PAGE);
+  if (req.path.startsWith('/aufgekratzt/') || req.path.startsWith('/rubbelkarte/') ||
+      req.path === '/impressum.html' || req.path === '/datenschutz.html') return next();
+  if (req.path === '/rubbelkarte') return res.redirect(301, '/rubbelkarte/');
+  return res.redirect(301, 'https://www.martinrenner.de' + req.originalUrl);
+});
 app.get(['/voctails', '/voctails/'], (req, res) => res.sendFile(VOCTAILS_PAGE));
 app.get('/voctails/intern', (req, res, next) => {
   if (req.path.endsWith('/')) return next();
