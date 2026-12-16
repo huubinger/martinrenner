@@ -411,7 +411,7 @@ ${faq}
       'Allow: /api/projects',
       'Allow: /api/news',
       // Tools, Logins, Übe-Bereiche und APIs gehören nicht in den Suchindex
-      ...['/admin', '/api/', '/tools', '/choerle', '/chorx', '/musicals', '/voctails/intern', '/kameras', '/lokal', '/heizung', '/skript',
+      ...['/admin', '/api/', '/tools', '/choerle', '/chorx', '/musicals', '/ticketing', '/voctails/intern', '/kameras', '/lokal', '/heizung', '/skript',
         '/buehne', '/licht', '/programmheft', '/bewertung', '/tagebuch', '/kalender', '/buero', '/balkonkraftwerk', '/mpa', '/probenvideo',
         '/signatur'].map((p) => 'Disallow: ' + p),
       '',

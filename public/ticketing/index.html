@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticketverkauf Musicals</title>
+<meta name="claude:search" content="Statistik zum Ticket-Vorverkauf von Musicals: Verlaufskurve der verkauften Karten, gemessen in Tagen vor der letzten Vorstellung, damit Jahrgänge vergleichbar sind. Dunkle Seite mit Linienchart, Kennzahlen und Tabelle der Meldungen.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mut:#b9a9c9;--rose:#ff8fa3;--dusk:#8f7aa8;--line:#3a2a42}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+h1{font:300 clamp(32px,5vw,52px)/1.05 "Inter Tight",sans-serif;margin:0 0 10px}
+h2{font:600 20px/1.2 "Inter Tight",sans-serif;margin:40px 0 12px}
+p{max-width:70ch;color:var(--mut);margin:0 0 12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:24px;margin:24px 0}
+.fig b{display:block;font:300 40px/1 "Inter Tight",sans-serif}.fig span{color:var(--mut);font-size:14px}
+.fig.acc b{color:var(--rose)}
+svg{width:100%;height:420px;display:block}
+.lg{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mut)}
+.lg i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:400}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--rose);border-radius:4px}
+small{color:var(--mut)}
+@media(max-width:600px){svg{height:300px}table{font-size:13px}}
+</style></head><body><main>
+<h1 id="ttl">Ticketverkauf im Abstand zur Derniere</h1>
+<p id="sub">Verkaufte Karten über die Tage bis zur letzten Vorstellung – so liegen alle Jahrgänge auf derselben Achse.</p>
+<div class="figs" id="figs"></div>
+<div class="lg" id="lg"></div>
+<svg id="ch"></svg>
+<h2>Tempo zwischen den Meldungen</h2>
+<p>Tickets pro Woche zwischen zwei Ständen von FESTgefahren.</p>
+<table id="tb"><thead><tr><th>Datum</th><th class="r">Tage vor Derniere</th><th class="r">Stand</th><th class="r">pro Woche</th><th style="width:30%"></th></tr></thead><tbody></tbody></table>
+<h2>Einzelne Abende (400 Plätze)</h2>
+<table id="ab"><thead><tr><th>Datum</th><th class="r">verkauft</th><th>Meldung</th></tr></thead><tbody></tbody></table>
+<p style="margin-top:28px"><small>Quelle: Stände, die im WhatsApp-Chat gemeldet wurden (Export vom 16.12.2026); „&gt;“ heißt mindestens, „&lt;“ knapp darunter. Die Derniere von Das Album ist vorläufig (25.07.2027).</small></p>
+</main>
+<script>
+{
+const C=['#ff8fa3','#8fd3ff','#8f7aa8'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)/864e5};
+const dt=s=>{const[a,b,c]=s.split('-');return `${+c}.${+b}.${a}`};
+const fmt=n=>n.toLocaleString('de-DE');
+fetch('daten.json').then(r=>r.json()).then(D=>{
+  const S=D.shows.map((s,i)=>({...s,c:C[i],pts:s.punkte.map(p=>({...p,x:day(p.d)-day(s.derniere)}))}));
+  const F=S[0],last=F.pts.at(-1);
+  const A=S[1];
+  const today=new Date();const td=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())/864e5;
+  const aDays=Math.round(day(A.derniere)-td);
+  const ref=F.pts.filter(p=>p.x<=-aDays).at(-1);
+  const aLast=A.pts.at(-1);
+  document.getElementById('figs').innerHTML=[
+    [`${last.z==='>'?'>':''}${fmt(last.n)}`,`FESTgefahren, eine Woche vor der Derniere`,0],
+    [aLast?fmt(aLast.n):'–',`Das Album, letzter Stand${aLast?' '+dt(aLast.d):''}`,1],
+    [`${aDays}`,`Tage bis zur Derniere von Das Album`,0],
+    [ref?`${ref.z==='>'?'>':'≈'}${fmt(ref.n)}`:'0–100',`FESTgefahren beim gleichen Abstand`,0]
+  ].map(([b,s,a])=>`<div class="fig${a?' acc':''}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  document.getElementById('lg').innerHTML=S.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)} (Derniere ${dt(s.derniere)}${s.vorlaeufig?', vorläufig':''})</span>`).join('')+`<span><i style="background:#ffffff55"></i>Premiere</span>`;
+  const svg=document.getElementById('ch');
+  const draw=()=>{
+    const W=svg.clientWidth,H=svg.clientHeight,l=56,r=16,t=14,b=34;
+    const xmin=-240,ymax=5000;
+    const X=x=>l+(x-xmin)/(0-xmin)*(W-l-r),Y=y=>t+(1-y/ymax)*(H-t-b);
+    let g='';
+    for(let y=0;y<=ymax;y+=1000)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#3a2a42"/><text x="${l-8}" y="${Y(y)+4}" fill="#b9a9c9" font-size="12" text-anchor="end">${fmt(y)}</text>`;
+    for(let x=-240;x<=0;x+=30)g+=`<text x="${X(x)}" y="${H-10}" fill="#b9a9c9" font-size="12" text-anchor="middle">${x}</text>`;
+    g+=`<text x="${W-r}" y="${H-10}" fill="#b9a9c9" font-size="12" text-anchor="end" dy="0">Tage</text>`;
+    S.forEach(s=>{const px=day(s.premiere)-day(s.derniere);g+=`<line x1="${X(px)}" x2="${X(px)}" y1="${t}" y2="${H-b}" stroke="${s.c}" stroke-opacity=".35" stroke-dasharray="4 4"/>`});
+    g+=`<text x="${X(-37)+6}" y="${t+12}" fill="#b9a9c9" font-size="12">Premiere</text>`;
+    g+=`<line x1="${X(-aDays)}" x2="${X(-aDays)}" y1="${t}" y2="${H-b}" stroke="${C[1]}"/><text x="${X(-aDays)+6}" y="${Y(4600)}" fill="${C[1]}" font-size="12">heute (Das Album)</text>`;
+    S.forEach(s=>{if(!s.pts.length)return;
+      g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" points="${s.pts.map(p=>X(p.x)+','+Y(p.n)).join(' ')}"/>`;
+      s.pts.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.n)}" r="4" fill="${s.c}"><title>${dt(p.d)}: ${esc(p.t)}</title></circle>`);
+      const e=s.pts.at(-1);g+=`<text x="${X(e.x)-8}" y="${Y(e.n)-10}" fill="${s.c}" font-size="13" text-anchor="end">${e.z==='>'?'>':''}${fmt(e.n)}</text>`;
+    });
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+  };
+  const ro=new ResizeObserver(draw);ro.observe(svg);
+  const rows=F.pts.map((p,i)=>{const q=F.pts[i-1];const w=q?Math.round((p.n-q.n)/((p.x-q.x)/7)):null;return{p,w}});
+  const mw=Math.max(...rows.map(r=>r.w||0));
+  document.querySelector('#tb tbody').innerHTML=rows.map(({p,w})=>`<tr><td>${dt(p.d)}</td><td class="r">${-p.x}</td><td class="r">${p.z==='>'?'>':p.z==='<'?'<':''}${fmt(p.n)}</td><td class="r">${w==null?'':fmt(w)}</td><td>${w?`<div class="bar" style="width:${w/mw*100}%"></div>`:''}</td></tr>`).join('');
+  document.querySelector('#ab tbody').innerHTML=D.abende.map(a=>`<tr><td>${dt(a.d)}</td><td class="r">${fmt(a.n)}</td><td>${esc(a.t)}</td></tr>`).join('');
+});
+}
+</script>
+</body></html>

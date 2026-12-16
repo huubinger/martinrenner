@@ -988,6 +988,100 @@ app.use((req, res, next) => {
   return res.status(401).set('Cache-Control', 'no-store').send('Bitte zuerst das Passwort eingeben.');
 });
 
+// --- Ticketing-Statistik: /ticketing (statisch in public/ticketing, seit 16.12.2026) ---
+// Ticketverkauf der Kreatief-Musicals im Abstand zur Derniere. Repo ist öffentlich:
+// Passwort (TICKETING_PASSWORD) und Zahlen (TICKETING_DATEN, JSON) nur als Railway-Variablen.
+const TICKETING_COOKIE = 'ticketing_auth';
+const TICKETING_PASSWORD = String(process.env.TICKETING_PASSWORD || '').trim();
+const TICKETING_TOKEN = crypto
+  .createHash('sha256')
+  .update(`ticketing-v1:${TICKETING_PASSWORD}:${process.env.CHOERLE_SECRET || ''}`)
+  .digest('hex');
+const ticketingFailedLogins = new Map();
+
+function hasTicketingAccess(req) {
+  if (!TICKETING_PASSWORD) return false;
+  const value = readCookie(req, TICKETING_COOKIE);
+  if (!value || value.length !== TICKETING_TOKEN.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(value), Buffer.from(TICKETING_TOKEN));
+}
+
+function sendTicketingLogin(res, error, status = 401) {
+  res.status(status).set('Cache-Control', 'no-store').send(`<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Ticketverkauf</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, -apple-system, sans-serif; background: #1a0f1f; color: #fff; }
+    .box { max-width: 340px; width: 100%; padding: 2rem 1.5rem; text-align: center; }
+    h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+    p { margin: 0 0 1.2rem; color: #b9a9c9; }
+    form { display: flex; flex-direction: column; gap: .7rem; }
+    input { font: inherit; font-size: 16px; padding: .75rem 1rem; border-radius: 10px; border: 1px solid #3a2a42; background: #24162a; color: #fff; text-align: center; }
+    button { font: inherit; padding: .75rem 1rem; border: 0; border-radius: 10px; background: #ff8fa3; color: #1a0f1f; font-weight: 600; cursor: pointer; }
+    .err { color: #ff8fa3; font-size: .95rem; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Ticketverkauf</h1>
+    <p>Bitte gib das Passwort ein.</p>
+    <form method="post" action="/ticketing/login">
+      <input type="password" name="password" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password" autofocus required>
+      <button type="submit">Weiter</button>
+      ${error ? `<p class="err">${escapeHtml(error)}</p>` : ''}
+    </form>
+  </div>
+</body>
+</html>`);
+}
+
+app.post('/ticketing/login', (req, res) => {
+  const ip = besucherIp(req);
+  const now = Date.now();
+  const attempts = (ticketingFailedLogins.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (attempts.length >= 10) return sendTicketingLogin(res, 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.', 429);
+  if (!TICKETING_PASSWORD || String((req.body || {}).password || '').trim() !== TICKETING_PASSWORD) {
+    attempts.push(now);
+    ticketingFailedLogins.set(ip, attempts);
+    return sendTicketingLogin(res, 'Das Passwort stimmt leider nicht.');
+  }
+  ticketingFailedLogins.delete(ip);
+  res.cookie(TICKETING_COOKIE, TICKETING_TOKEN, {
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
+    path: '/',
+  });
+  res.redirect(303, '/ticketing/');
+});
+
+app.use((req, res, next) => {
+  // Klein schreiben: Express-Routen ignorieren Groß-/Kleinschreibung
+  const lp = req.path.toLowerCase();
+  const isTicketingPath = lp === '/ticketing' || lp.startsWith('/ticketing/');
+  if (!isTicketingPath) return next();
+  res.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
+  if (hasTicketingAccess(req)) return next();
+  if (req.method === 'GET' && (lp === '/ticketing' || lp === '/ticketing/' || lp === '/ticketing/index.html')) {
+    return sendTicketingLogin(res);
+  }
+  return res.status(401).set('Cache-Control', 'no-store').send('Bitte zuerst das Passwort eingeben.');
+});
+
+app.get('/ticketing/daten.json', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(JSON.parse(process.env.TICKETING_DATEN || '{"shows":[],"abende":[]}'));
+  } catch (e) {
+    res.status(500).json({ error: 'TICKETING_DATEN ist kein gültiges JSON' });
+  }
+});
+
 // --- LOKAL-Landkarte: Ansprechpartner selbst eintragen (seit 10.12.2026) ---
 // Jeder mit dem Karten-Passwort kann bei einem Akteur Ansprechpartner eintragen (Foto, Name, Position, E-Mail).
 // Bearbeiten/Löschen nur mit dem geheimen Schlüssel, den der Browser beim Eintragen bekommt, oder als Besitzer (Martin).
