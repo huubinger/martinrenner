@@ -78,9 +78,9 @@ section,header{scroll-margin-top:72px}
 
 /* Kopf */
 .kopf{background:radial-gradient(ellipse at 60% 30%,var(--bg3) 0%,var(--bg) 70%);padding:clamp(26px,4vw,56px) 0 clamp(18px,3vw,34px)}
-.kopf .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(22px,4vw,56px);align-items:center;max-width:1240px}
+.kopf .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(22px,4vw,56px);align-items:center;max-width:1284px}
 .ueber{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);margin:0 0 10px}
-.logo{width:100%;max-width:460px;display:block}
+.logo{width:100%;max-width:460px;height:auto;display:block;margin:0 0 22px}
 .kopf h1{font-size:clamp(30px,2.8vw + 14px,52px);margin:0 0 14px}
 .kopf p.unter{color:var(--leise);margin:0 0 22px}
 .knoepfe{display:flex;flex-wrap:wrap;gap:12px}
@@ -88,15 +88,15 @@ section,header{scroll-margin-top:72px}
 .knopf:hover{filter:brightness(1.1)}
 .knopf.zweit{background:transparent;border:2px solid var(--mint);color:var(--mint)}
 .knopf:disabled{opacity:.5;cursor:not-allowed;filter:none}
-@media (max-width:820px){.kopf .wrap{grid-template-columns:minmax(0,1fr)}.logo{max-width:360px}}
+@media (max-width:900px){.kopf .wrap{grid-template-columns:minmax(0,1fr)}.logo{max-width:360px}}
 
 /* Karte über die ganze Breite */
-.kartenband{padding:0 0 clamp(30px,4vw,56px);background:linear-gradient(var(--bg) 0%,#24123f 45%,var(--bg) 100%)}
-.kartenkopf{max-width:1240px;margin:0 auto;padding:0 22px 22px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px}
-.kartenkopf p{margin:0;color:var(--leise);max-width:640px}
+.kartenband{min-width:0}
+.kartenkopf{display:flex;justify-content:flex-start;padding:0 0 0 2%;margin-bottom:-50px;position:relative;z-index:2;pointer-events:none}
+.kartentext{margin:10px 0 0;color:var(--leise);font-size:15px}
 .kratz{font-size:clamp(34px,2.4vw + 18px,52px);color:var(--gold);transform:rotate(-4deg);line-height:1;margin:0 6px 4px 0;white-space:nowrap}
 .kratz::after{content:'';display:block;height:4px;background:var(--pink);border-radius:2px;margin-top:2px;transform:rotate(-1deg)}
-.kartenhalter{position:relative;max-width:1600px;margin:0 auto;padding:0 clamp(6px,1.5vw,24px)}
+.kartenhalter{position:relative}
 #map{width:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sm{position:relative;width:100%;filter:drop-shadow(0 14px 28px rgb(0 0 0/.45))}
 .sm svg,.sm canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -118,12 +118,12 @@ section,header{scroll-margin-top:72px}
 .fl:hover .tuch,.fl:focus-visible .tuch{fill:#ff2f95}.fl:focus{outline:none}.fl:focus-visible .tuch{stroke:#fff}
 .sm-modus{font:inherit;font-weight:700;min-height:48px;padding:10px 22px;border-radius:999px;border:2px solid var(--gold);background:var(--gold);color:#1d0f33;cursor:pointer}
 .sm-aktiv + .sm-modus,.sm-modus.an{background:transparent;color:var(--gold)}
-.legende{max-width:1240px;margin:14px auto 0;padding:0 22px;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:var(--leise)}
+.legende{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:var(--leise)}
 .legende span{display:inline-flex;align-items:center;gap:8px}
 .legknopf{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .legknopf:hover{color:#fff}
 .legende i{width:14px;height:14px;border-radius:3px;flex:none;display:inline-block}
-.rubbelhinweis{max-width:1240px;margin:10px auto 0;padding:0 22px;color:var(--gold);font-size:15px}
+.rubbelhinweis{margin:10px 0 0;color:var(--gold);font-size:15px}
 
 /* Infokarte (Ort) – Desktop schwebend an der Karte, Handy im Fenster */
 .infokarte{position:absolute;z-index:20;width:min(380px,90vw);max-height:calc(100vh - 90px);overflow:auto;background:#fbf7ff;color:#24123f;border-radius:14px;box-shadow:0 18px 50px rgb(0 0 0/.5);overflow:hidden;font-size:16px;line-height:1.45}
@@ -306,32 +306,31 @@ footer a{color:#522583}
   <div class="wrap">
     <div>
       <img class="logo" src="/aufgekratzt/bilder/logo_deinem_ort_dunkel.png" alt="aufgekratzt – in deinem Ort" width="1400" height="484">
-    </div>
-    <div>
       <h1>Wir kratzen frei, was in eurem Ort schon da ist.</h1>
       <p class="unter">Ab Februar 2027 ziehen wir mit „Aufgekratzt“ durch den Landkreis Heilbronn – jedes Mal in einen anderen Ort. Noch liegt alles unter der Folie – nur Neckarsulm, die Heimat des Kreatief, ist schon frei.</p>
       <div class="knoepfe"><a class="knopf" href="#partner">Seid ihr dabei?</a><a class="knopf zweit" href="#termine">Termine</a></div>
     </div>
+    <div class="kartenband" id="karte" role="region" aria-label="Rubbelkarte Landkreis Heilbronn">
+      <div class="kartenkopf">
+        <div class="kratz hand" aria-hidden="true">Kratz mal!</div>
+      </div>
+      <div class="kartenhalter" id="kartenhalter">
+        <div id="map"></div>
+        <div class="infokarte info" id="infokarte" hidden></div>
+      </div>
+      <div class="legende">
+        <span><i style="background:linear-gradient(135deg,#9b4fe0,#6a2bb0)"></i><button type="button" class="legknopf" id="ns-info">Neckarsulm – hier wohnt das Kreatief</button></span>
+        <span><i style="background:linear-gradient(135deg,#f5dc8e,#c99a3a)"></i>noch unter der Folie</span>
+        <span><i style="background:linear-gradient(135deg,#ff2b93,#c8006b)"></i>freigekratzt</span>
+        <span id="legende-offen" hidden><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M3 19 L4 1" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M4 1 C8 0 11 3 17 3 L13 6.5 L17 10 C11 10 8 8 4 9 Z" fill="#e8c46a" stroke="#fff" stroke-width="1"/><text x="10" y="8.3" font-size="7" font-weight="800" text-anchor="middle" fill="#1d0f33" font-family="system-ui,sans-serif">?</text></svg>nächster Halt: noch offen – vielleicht bei euch?</span>
+        <span id="legende-fahne" hidden><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 17 L4 1" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M4 1 C8 0 11 3 15 3 L11 6 L15 9 C11 9 8 7 4 8 Z" fill="#e2007a" stroke="#fff" stroke-width="1"/></svg>Termin – antippen für Details und Anmeldung</span>
+      </div>
+      <p id="kartentext" class="kartentext">Mit gedrückter Maustaste über die Goldfolie fahren und die Orte freikratzen. Fahrt mit der Maus über Neckarsulm – dort wohnt das Kreatief.</p>
+    </div>
   </div>
 </header>
 
-<section class="kartenband" id="karte" aria-label="Rubbelkarte Landkreis Heilbronn">
-  <div class="kartenkopf">
-    <p id="kartentext">Mit gedrückter Maustaste über die Goldfolie fahren und die Orte freikratzen. Fahrt mit der Maus über Neckarsulm – dort wohnt das Kreatief.</p>
-    <div class="kratz hand" aria-hidden="true">Kratz mal!</div>
-  </div>
-  <div class="kartenhalter" id="kartenhalter">
-    <div id="map"></div>
-    <div class="infokarte info" id="infokarte" hidden></div>
-  </div>
-  <div class="legende">
-    <span><i style="background:linear-gradient(135deg,#9b4fe0,#6a2bb0)"></i><button type="button" class="legknopf" id="ns-info">Neckarsulm – hier wohnt das Kreatief</button></span>
-    <span><i style="background:linear-gradient(135deg,#f5dc8e,#c99a3a)"></i>noch unter der Folie</span>
-    <span><i style="background:linear-gradient(135deg,#ff2b93,#c8006b)"></i>freigekratzt</span>
-    <span id="legende-offen" hidden><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M3 19 L4 1" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M4 1 C8 0 11 3 17 3 L13 6.5 L17 10 C11 10 8 8 4 9 Z" fill="#e8c46a" stroke="#fff" stroke-width="1"/><text x="10" y="8.3" font-size="7" font-weight="800" text-anchor="middle" fill="#1d0f33" font-family="system-ui,sans-serif">?</text></svg>nächster Halt: noch offen – vielleicht bei euch?</span>
-    <span id="legende-fahne" hidden><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M3 17 L4 1" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M4 1 C8 0 11 3 15 3 L11 6 L15 9 C11 9 8 7 4 8 Z" fill="#e2007a" stroke="#fff" stroke-width="1"/></svg>Termin – antippen für Details und Anmeldung</span>
-  </div>
-</section>
+
 
 <main>
 <section id="termine">
