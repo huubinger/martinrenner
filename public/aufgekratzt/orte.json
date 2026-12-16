@@ -1,0 +1,49 @@
+{
+ "Neckarsulm": {
+  "titel": "Neckarsulm",
+  "unterzeile": "Hier wohnt das Kreatief",
+  "text": [
+   "Wir sind ein Mix von Unterländern aus mehreren Generationen. Wir organisieren Veranstaltungen weit gefächerter Natur: vom mitreißenden Konzert über vergnügliche Comedy-Abende bis zu unserer Spezialität, den Kreatief-Musicals.",
+   "Unser Ziel ist es, das kulturelle Leben in Neckarsulm zu bereichern und insbesondere junge, aufstrebende Künstler aller Bereiche zu unterstützen."
+  ],
+  "adresse": "Kreatief – Kultur im Unterland e.V. · Marktstraße 42 · 74172 Neckarsulm",
+  "link": "https://www.kreatief-neckarsulm.de",
+  "link_text": "www.kreatief-neckarsulm.de",
+  "social": [
+   {
+    "typ": "web",
+    "url": "https://www.kreatief-neckarsulm.de"
+   },
+   {
+    "typ": "instagram",
+    "url": "https://www.instagram.com/daskreatief/"
+   },
+   {
+    "typ": "facebook",
+    "url": "https://www.facebook.com/Kreatief/"
+   }
+  ],
+  "fotos": [
+   {
+    "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-1.jpg",
+    "nachweis": "Foto: René Schreier",
+    "alt": "Musical „Tina zieht an“ 2025"
+   },
+   {
+    "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-2.jpg",
+    "nachweis": "Foto: Michael Schaffert",
+    "alt": "Musicalgala 2026"
+   },
+   {
+    "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-3.jpg",
+    "nachweis": "Foto: René Schreier",
+    "alt": "Musical „FESTgefahren“ 2026"
+   },
+   {
+    "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-4.jpg",
+    "nachweis": "Foto: René Schreier",
+    "alt": "Musical „Tina zieht an“ 2025"
+   }
+  ]
+ }
+}

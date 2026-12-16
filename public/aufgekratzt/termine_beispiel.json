@@ -1,0 +1,146 @@
+{
+ "_hinweis": "NUR BEISPIEL für die Vorschau mit ?beispiel – alle Angaben erfunden. Nicht als echte Termine verwenden.",
+ "termine": [
+  {
+   "id": "beispiel-weinsberg",
+   "ort": "Weinsberg",
+   "datum": "2027-02-21",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielhalle, Musterstraße 1 (erfunden)",
+   "partner": [
+    "Beispielverein (erfunden)"
+   ],
+   "beschreibung": "Beispieltext: So könnte die Beschreibung eines Abends aussehen.",
+   "programm": {
+    "workshops": [
+     {
+      "id": "singen",
+      "titel": "Singen (Beispiel)",
+      "beschreibung": "Beispiel: Stimme aufwärmen, gemeinsam ein Lied lernen.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 15
+     },
+     {
+      "id": "band",
+      "titel": "Bandcoaching (Beispiel)",
+      "beschreibung": "Beispiel: Zusammenspiel in der Band.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 8
+     }
+    ],
+    "open_stage": {
+     "beginn": "18:30",
+     "beschreibung": "Beispiel: Bühne frei für alle – Lied, Gedicht, Comedy oder Zaubertrick."
+    }
+   },
+   "fotos": [],
+   "status": "geplant"
+  },
+  {
+   "id": "beispiel-badwimpfen",
+   "ort": "Bad Wimpfen",
+   "datum": "2027-03-21",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielsaal (erfunden)",
+   "partner": [
+    "Beispielgruppe (erfunden)"
+   ],
+   "programm": {
+    "workshops": [
+     {
+      "id": "theater",
+      "titel": "Theater & Impro (Beispiel)",
+      "beschreibung": "Beispiel: Spielen ohne Text.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 12
+     }
+    ],
+    "open_stage": {
+     "beginn": "18:30",
+     "beschreibung": "Beispiel: Open Stage für alle."
+    }
+   },
+   "fotos": [],
+   "status": "geplant"
+  },
+  {
+   "id": "beispiel-eppingen",
+   "ort": "Eppingen",
+   "datum": "2027-04-18",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielort (erfunden)",
+   "partner": [],
+   "programm": {
+    "workshops": [],
+    "open_stage": {
+     "beginn": "18:00",
+     "beschreibung": "Beispiel: nur Open Stage, ohne Workshops."
+    }
+   },
+   "fotos": [],
+   "status": "geplant"
+  },
+  {
+   "id": "beispiel-erlenbach",
+   "ort": "Erlenbach",
+   "datum": "2026-11-14",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "status": "vorbei",
+   "ort_detail": "Beispielhalle (erfunden)",
+   "partner": [
+    "Beispielverein (erfunden)"
+   ],
+   "rueckblick": {
+    "text": [
+     "Beispiel: So könnte ein Rückblick aussehen – zwei Workshops, volle Halle und zum Schluss eine Open Stage mit vielen ersten Auftritten.",
+     "Danke an alle, die mitgemacht haben! (erfunden)"
+    ],
+    "fotos": [
+     {
+      "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-3.jpg",
+      "nachweis": "Foto: René Schreier",
+      "alt": "Beispielfoto"
+     },
+     {
+      "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-2.jpg",
+      "nachweis": "Foto: Michael Schaffert",
+      "alt": "Beispielfoto"
+     }
+    ],
+    "acts": [
+     "Beispiel-Chor (erfunden)",
+     "Beispiel-Band (erfunden)",
+     "Zaubertrick von Beispiel-Person (erfunden)"
+    ]
+   }
+  }
+ ],
+ "platzhalter": [
+  {
+   "monat": "2027-02"
+  },
+  {
+   "monat": "2027-03"
+  },
+  {
+   "monat": "2027-04"
+  },
+  {
+   "monat": "2027-05"
+  },
+  {
+   "monat": "2027-06"
+  },
+  {
+   "monat": "2027-07"
+  },
+  {
+   "monat": "2027-09",
+   "titel": "Abschlussfest"
+  }
+ ]
+}

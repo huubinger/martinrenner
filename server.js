@@ -1496,7 +1496,9 @@ const aufgekratztVersuche = new Map();   // IP → Zeitstempel, höchstens eine 
 setInterval(() => {
   const grenze = Date.now() - 60 * 60 * 1000;
   for (const [ip, liste] of aufgekratztVersuche) if (liste.every((t) => t < grenze)) aufgekratztVersuche.delete(ip);
-}, 5 * 60 * 1000).unref();
+  for (const [t, bis] of aufgekratztTokens) if (bis < Date.now()) aufgekratztTokens.delete(t);
+}, 60 * 1000).unref();
+const aufgekratztTokens = new Map();   // schon benutzte Rechenaufgaben (je höchstens 15 Minuten), damit keine zweimal gilt
 function ladeAufgekratztAnmeldungen() {
   try { return JSON.parse(fs.readFileSync(AUFGEKRATZT_ANMELDUNGEN_FILE, 'utf8')); } catch { return []; }
 }
@@ -1506,12 +1508,24 @@ function speichereAufgekratztAnmeldungen(liste) {
   fs.writeFileSync(tmp, JSON.stringify(liste, null, 1));
   fs.renameSync(tmp, AUFGEKRATZT_ANMELDUNGEN_FILE);
 }
+// Workshop-/Open-Stage-Anmeldungen werden zwölf Monate nach dem Termin automatisch gelöscht (so steht es in der Datenschutzerklärung).
+// Partner-Meldungen löscht Martin von Hand, sobald die Gespräche abgeschlossen sind.
+function aufgekratztAufraeumen() {
+  try {
+    const liste = ladeAufgekratztAnmeldungen(), grenze = Date.now() - 365 * 24 * 60 * 60 * 1000;
+    const rest = liste.filter((a) => !a.termin?.datum || new Date(a.termin.datum + 'T23:59:59').getTime() >= grenze);
+    if (rest.length !== liste.length) { speichereAufgekratztAnmeldungen(rest); console.log(`Aufgekratzt: ${liste.length - rest.length} alte Anmeldungen gelöscht.`); }
+  } catch (e) { console.error('Aufgekratzt: Aufräumen fehlgeschlagen:', e.message); }
+}
+setTimeout(aufgekratztAufraeumen, 30 * 1000).unref();
+setInterval(aufgekratztAufraeumen, 24 * 60 * 60 * 1000).unref();
 function ladeAufgekratztTermine() {
   try { return (JSON.parse(fs.readFileSync(AUFGEKRATZT_TERMINE_FILE, 'utf8')).termine || []).filter((t) => t && t.id); } catch { return []; }
 }
 const akText = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
 const akZeile = (v, max) => akText(v, max).replace(/\s+/g, ' ');
 const AK_MAIL_RE = /^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i;
+const AK_ZAHL = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
 const AK_ARTEN = ['Lied / Gesang', 'Band', 'Instrument', 'Chor oder Gruppe', 'Comedy', 'Poetry Slam / Text', 'Tanz', 'Theater', 'Zauberei / Akrobatik', 'etwas anderes'];
 function akBelegung(liste) {   // Personen je Termin und Workshop
   const b = {};
@@ -1543,16 +1557,17 @@ app.post('/aufgekratzt/api/anmeldung', async (req, res) => {
   if (!name || !email) return fehler('Bitte fülle alle Pflichtfelder aus.');
   if (!AK_MAIL_RE.test(email)) return fehler('Bitte gib eine gültige E-Mail-Adresse ein.');
   if (telefon && !/^[0-9+()\/\s.-]{5,40}$/.test(telefon)) return fehler('Die Telefonnummer sieht nicht richtig aus.');
-  if (b.datenschutz !== true && b.datenschutz !== 'true' && b.datenschutz !== 'on') return fehler('Bitte bestätige die Datenschutz-Einwilligung.');
-  if (!verifyCaptcha(b.captchaToken, b.captchaAnswer)) return fehler('Die Rechenaufgabe wurde nicht richtig gelöst (oder ist abgelaufen). Bitte noch einmal versuchen.', { captchaExpired: true });
+  if (b.datenschutz !== true && b.datenschutz !== 'true' && b.datenschutz !== 'on') return fehler('Bitte bestätige, dass du die Datenschutzerklärung gelesen hast.');
+  if (aufgekratztTokens.has(String(b.captchaToken)) || !verifyCaptcha(b.captchaToken, b.captchaAnswer)) return fehler('Die Rechenaufgabe wurde nicht richtig gelöst (oder ist abgelaufen). Bitte noch einmal versuchen.', { captchaExpired: true });
 
+  aufgekratztTokens.set(String(b.captchaToken), Date.now() + 15 * 60 * 1000);
   const eintrag = { id: crypto.randomBytes(8).toString('hex'), zeit: new Date().toISOString(), art, name, email, telefon };
   let betreff, zeilen;
   const liste = ladeAufgekratztAnmeldungen();
   if (art === 'partner') {
     const ortWahl = akZeile(b.ort, 80);
     const ort = ortWahl === 'anderer Ort' ? akZeile(b.ort_anders, 80) : ortWahl;
-    if (!ort) return fehler('Bitte gib euren Ort an.');
+    if (!ort) return fehler('Bitte gib den Ort an.');
     Object.assign(eintrag, { organisation: akZeile(b.organisation, 120), ort, nachricht: akText(b.nachricht, 3000) });
     betreff = `Aufgekratzt: Partner vor Ort – ${ort} (${name})`;
     zeilen = [`Neue Meldung „Partner vor Ort“ über aufgekratzt.com`, '', `Name: ${name}`, `Verein/Gruppe: ${eintrag.organisation || '–'}`,
@@ -1561,8 +1576,8 @@ app.post('/aufgekratzt/api/anmeldung', async (req, res) => {
     const termin = ladeAufgekratztTermine().find((t) => t.id === String(b.termin || ''));
     if (!termin) return fehler('Diesen Termin gibt es (noch) nicht.');
     const [y, m, d] = String(termin.datum || '').split('-').map(Number);
-    const terminTag = new Date(y, m - 1, d, 23, 59);
-    if (!(terminTag.getTime() >= Date.now())) return fehler('Für diesen Termin ist keine Anmeldung mehr möglich.');
+    const heuteBerlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());   // JJJJ-MM-TT
+    if (!(y && m && d) || String(termin.datum) < heuteBerlin) return fehler('Für diesen Termin ist keine Anmeldung mehr möglich.');
     eintrag.termin = { id: termin.id, ort: termin.ort, datum: termin.datum };
     const terminText = `${termin.ort}, ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
     if (art === 'workshop') {
@@ -1572,7 +1587,7 @@ app.post('/aufgekratzt/api/anmeldung', async (req, res) => {
       if (!(personen >= 1 && personen <= 10)) return fehler('Bitte gib an, wie viele Personen (eine bis zehn) du anmeldest.');
       if (ws.plaetze) {
         const belegt = akBelegung(liste)[termin.id]?.[ws.id] || 0;
-        if (belegt + personen > ws.plaetze) return fehler(belegt >= ws.plaetze ? 'Dieser Workshop ist leider schon ausgebucht.' : `In diesem Workshop sind nur noch ${ws.plaetze - belegt} Plätze frei.`);
+        if (belegt + personen > ws.plaetze) return fehler(belegt >= ws.plaetze ? 'Dieser Workshop ist leider schon ausgebucht.' : `In diesem Workshop ${ws.plaetze - belegt === 1 ? 'ist nur noch ein Platz' : `sind nur noch ${AK_ZAHL[ws.plaetze - belegt] || ws.plaetze - belegt} Plätze`} frei.`);
       }
       Object.assign(eintrag, { workshop: { id: ws.id, titel: ws.titel }, personen, anmerkung: akText(b.anmerkung, 2000) });
       betreff = `Aufgekratzt: Workshop-Anmeldung ${terminText} – ${ws.titel} (${name})`;

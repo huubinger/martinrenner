@@ -1,0 +1,28 @@
+{
+ "_hinweis": "Echte Termine in \"termine\" eintragen (Schema siehe termine_beispiel.json: id, ort = Gemeindename wie auf der Karte, datum JJJJ-MM-TT, beginn/ende, ort_detail, partner, beschreibung, programm.workshops[id,titel,beschreibung,leitung,plaetze], programm.open_stage, status \"geplant\" oder \"vorbei\"). Nach dem Abend status auf \"vorbei\" setzen und \"rueckblick\": {\"text\": [...], \"fotos\": [{\"datei\", \"nachweis\": \"Foto: Name\"}], \"acts\": [...]} ergänzen – dann wird der Ort auf der Karte freigekratzt und erscheint im Rückblick. \"platzhalter\": vorläufige Monate ohne Ort (monat JJJJ-MM, optional titel); ein Platzhalter verschwindet automatisch, sobald in diesem Monat ein echter Termin steht.",
+ "termine": [],
+ "platzhalter": [
+  {
+   "monat": "2027-02"
+  },
+  {
+   "monat": "2027-03"
+  },
+  {
+   "monat": "2027-04"
+  },
+  {
+   "monat": "2027-05"
+  },
+  {
+   "monat": "2027-06"
+  },
+  {
+   "monat": "2027-07"
+  },
+  {
+   "monat": "2027-09",
+   "titel": "Abschlussfest"
+  }
+ ]
+}
