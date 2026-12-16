@@ -1326,6 +1326,71 @@ app.use((req, res, next) => {
       req.path === '/impressum.html' || req.path === '/datenschutz.html') return next();
   return res.redirect(301, 'https://www.martinrenner.de' + req.originalUrl);
 });
+// --- Aufgekratzt-Seite: Passwortsperre (seit 16.12.2026, bis zur Freigabe) ---
+// Gilt für /aufgekratzt/… und die Startseite von aufgekratzt.com. Repo ist öffentlich:
+// Passwort nur als Railway-Variable AUFGEKRATZT_PASSWORD (ohne Variable bleibt die Seite zu). Groß-/Kleinschreibung egal.
+const AUFGEKRATZT_COOKIE = 'aufgekratzt_auth';
+const AUFGEKRATZT_PASSWORD = String(process.env.AUFGEKRATZT_PASSWORD || '').trim().toLowerCase();
+const AUFGEKRATZT_TOKEN = crypto.createHash('sha256')
+  .update(`aufgekratzt-v1:${AUFGEKRATZT_PASSWORD}:${process.env.CHOERLE_SECRET || ''}`).digest('hex');
+const aufgekratztFailedLogins = new Map();
+function hasAufgekratztAccess(req) {
+  if (!AUFGEKRATZT_PASSWORD) return false;
+  const value = readCookie(req, AUFGEKRATZT_COOKIE);
+  if (!value || value.length !== AUFGEKRATZT_TOKEN.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(value), Buffer.from(AUFGEKRATZT_TOKEN));
+}
+function sendAufgekratztLogin(res, error, status = 401) {
+  res.status(status).set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex, nofollow').send(`<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex"><title>Aufgekratzt</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(ellipse at 50% 40%,#3a2163 0%,#1d0f33 70%);color:#f3eefa}
+.box{max-width:340px;width:100%;padding:2rem 1.5rem;text-align:center}
+h1{font-size:2rem;margin:0 0 .4rem;color:#b48ee6}
+p{margin:0 0 1.2rem;color:#c7b8dd}
+form{display:flex;flex-direction:column;gap:.7rem}
+input{font:inherit;padding:.75rem 1rem;border-radius:999px;border:1px solid #6a4f93;background:#2c1850;color:#fff;text-align:center}
+button{font:inherit;padding:.75rem 1rem;border:0;border-radius:999px;background:#e2007a;color:#fff;font-weight:700;cursor:pointer}
+.err{color:#ff8fc8;font-size:.95rem;margin:0}
+</style></head><body><div class="box">
+<h1>aufgekratzt</h1><p>Diese Seite ist noch nicht freigegeben. Bitte gib das Passwort ein.</p>
+<form method="post" action="/aufgekratzt/login">
+<input type="password" name="password" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password" autofocus required>
+<button type="submit">Weiter</button>
+${error ? `<p class="err">${escapeHtml(error)}</p>` : ''}
+</form></div></body></html>`);
+}
+app.post('/aufgekratzt/login', (req, res) => {
+  const ip = besucherIp(req);
+  const now = Date.now();
+  const attempts = (aufgekratztFailedLogins.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (attempts.length >= 10) return sendAufgekratztLogin(res, 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.', 429);
+  if (!AUFGEKRATZT_PASSWORD || String((req.body || {}).password || '').trim().toLowerCase() !== AUFGEKRATZT_PASSWORD) {
+    attempts.push(now);
+    aufgekratztFailedLogins.set(ip, attempts);
+    return sendAufgekratztLogin(res, 'Das Passwort stimmt leider nicht.');
+  }
+  aufgekratztFailedLogins.delete(ip);
+  res.cookie(AUFGEKRATZT_COOKIE, AUFGEKRATZT_TOKEN, {
+    maxAge: 365 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax',
+    secure: req.secure || req.headers['x-forwarded-proto'] === 'https', path: '/',
+  });
+  res.redirect(303, /^(www\.)?aufgekratzt\.com$/i.test(req.hostname || '') ? '/' : '/aufgekratzt/');
+});
+app.use((req, res, next) => {
+  const lp = req.path.toLowerCase();
+  const istStart = /^(www\.)?aufgekratzt\.com$/i.test(req.hostname || '') && (lp === '/' || lp === '/index.html');
+  const istPfad = lp === '/aufgekratzt' || lp.startsWith('/aufgekratzt/');
+  if (!istStart && !istPfad) return next();
+  res.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
+  if (hasAufgekratztAccess(req)) return next();
+  if (req.method === 'GET' && (istStart || lp === '/aufgekratzt' || lp === '/aufgekratzt/' || lp === '/aufgekratzt/index.html')) {
+    return sendAufgekratztLogin(res);
+  }
+  return res.status(401).set('Cache-Control', 'no-store').send('Bitte zuerst das Passwort eingeben.');
+});
+
 // aufgekratzt.com (LOKAL-Tour „Aufgekratzt“): Startseite = public/aufgekratzt, Rubbelkarte + Rechtstexte laufen mit,
 // alles andere geht auf www.martinrenner.de.
 const AUFGEKRATZT_PAGE = path.join(__dirname, 'public', 'aufgekratzt', 'index.html');
