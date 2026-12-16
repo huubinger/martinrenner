@@ -1082,6 +1082,77 @@ app.get('/ticketing/daten.json', (req, res) => {
   }
 });
 
+// Live-Zahlen der kommenden Musical-Shows aus der öffentlichen Kreatief-API (wie im Office-Tool:
+// verkauft = Kontingent der Location − freie Plätze). Tagesstand je Musical in DATA_DIR/ticketing-verlauf.json,
+// daraus wächst die Kurve (einmal pro Stunde und bei jedem Aufruf, höchstens alle 10 Minuten).
+const TICKETING_API = 'https://api.kreatief-neckarsulm.de';
+const TICKETING_VERLAUF_FILE = path.join(DATA_DIR, 'ticketing-verlauf.json');
+let ticketingLive = { at: 0, data: null };
+const ticketingLocations = new Map();
+const berlinDay = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+
+async function ticketingFetchJson(url) {
+  const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`Kreatief-API ${r.status}`);
+  return r.json();
+}
+
+async function ticketingLoadLive(force) {
+  if (!force && ticketingLive.data && Date.now() - ticketingLive.at < 10 * 60 * 1000) return ticketingLive.data;
+  const list = await ticketingFetchJson(`${TICKETING_API}/frontend/veranstaltung/list-items`);
+  const groups = new Map();
+  for (const e of Array.isArray(list) ? list : []) {
+    if (!e.musical || e.cancelledReason || !e.date || !Number.isFinite(e.remainingTickets)) continue;
+    let loc = ticketingLocations.get(e.location);
+    if (!loc || Date.now() - loc.at > 6 * 3600 * 1000) {
+      loc = { at: Date.now(), data: await ticketingFetchJson(`${TICKETING_API}/common/location/${e.location}`) };
+      ticketingLocations.set(e.location, loc);
+    }
+    const cap = (e.seating ? loc.data.numTicketsSeats : loc.data.numTicketsNoSeats) || 0;
+    const key = String(e.eventGroup || 'ohne');
+    if (!groups.has(key)) groups.set(key, { group: key, name: String(e.name || '').split(/ [–-] /)[0], shows: [] });
+    groups.get(key).shows.push({
+      id: e.id, name: String(e.name || ''), date: berlinDay(e.date), cap,
+      frei: e.remainingTickets, sold: Math.max(0, cap - e.remainingTickets),
+    });
+  }
+  const musicals = [...groups.values()].map((g) => {
+    g.shows.sort((a, b) => a.date.localeCompare(b.date));
+    return {
+      ...g, premiere: g.shows[0].date, derniere: g.shows[g.shows.length - 1].date,
+      sold: g.shows.reduce((s, x) => s + x.sold, 0), cap: g.shows.reduce((s, x) => s + x.cap, 0),
+    };
+  });
+  // Tagesstand speichern
+  let verlauf = {};
+  try { verlauf = JSON.parse(fs.readFileSync(TICKETING_VERLAUF_FILE, 'utf8')); } catch (e) { verlauf = {}; }
+  const heute = berlinDay(Date.now());
+  for (const m of musicals) {
+    const v = verlauf[m.group] || (verlauf[m.group] = { name: m.name, tage: {} });
+    v.name = m.name; v.premiere = m.premiere; v.derniere = m.derniere;
+    v.tage[heute] = m.sold;
+  }
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(TICKETING_VERLAUF_FILE, JSON.stringify(verlauf, null, 1));
+  } catch (e) { console.error('[Ticketing] Verlauf speichern:', e.message); }
+  for (const m of musicals) m.verlauf = Object.entries(verlauf[m.group].tage).map(([d, n]) => ({ d, n })).sort((a, b) => a.d.localeCompare(b.d));
+  ticketingLive = { at: Date.now(), data: { stand: new Date().toISOString(), musicals } };
+  return ticketingLive.data;
+}
+
+setTimeout(() => ticketingLoadLive(true).catch((e) => console.error('[Ticketing]', e.message)), 20 * 1000);
+setInterval(() => ticketingLoadLive(true).catch((e) => console.error('[Ticketing]', e.message)), 60 * 60 * 1000);
+
+app.get('/ticketing/live.json', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(await ticketingLoadLive(false));
+  } catch (e) {
+    res.status(502).json({ error: e.message });
+  }
+});
+
 // --- LOKAL-Landkarte: Ansprechpartner selbst eintragen (seit 10.12.2026) ---
 // Jeder mit dem Karten-Passwort kann bei einem Akteur Ansprechpartner eintragen (Foto, Name, Position, E-Mail).
 // Bearbeiten/Löschen nur mit dem geheimen Schlüssel, den der Browser beim Eintragen bekommt, oder als Besitzer (Martin).
