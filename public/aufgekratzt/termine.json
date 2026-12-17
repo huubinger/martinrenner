@@ -1,6 +1,158 @@
 {
- "_hinweis": "Echte Termine in \"termine\" eintragen (Schema siehe termine_beispiel.json: id, ort = Gemeindename wie auf der Karte, datum JJJJ-MM-TT, beginn/ende, ort_detail, partner, beschreibung, programm.workshops[id,titel,beschreibung,leitung,plaetze], programm.open_stage, status \"geplant\" oder \"vorbei\"). Nach dem Abend status auf \"vorbei\" setzen und \"rueckblick\": {\"text\": [...], \"fotos\": [{\"datei\", \"nachweis\": \"Foto: Name\"}], \"acts\": [...]} ergänzen – dann wird der Ort auf der Karte freigekratzt und erscheint im Rückblick. \"platzhalter\": vorläufige Monate ohne Ort (monat JJJJ-MM, optional titel); ein Platzhalter verschwindet automatisch, sobald in diesem Monat ein echter Termin steht.",
- "termine": [],
+ "_hinweis": "Echte Termine in \"termine\" eintragen (Schema siehe termine_beispiel.json: id, ort = Gemeindename wie auf der Karte, datum JJJJ-MM-TT, beginn/ende, ort_detail, partner, beschreibung, programm.workshops[id,titel,beschreibung,leitung,plaetze], programm.open_stage, status \"geplant\" oder \"vorbei\"). Nach dem Abend status auf \"vorbei\" setzen und \"rueckblick\": {\"text\": [...], \"fotos\": [{\"datei\", \"nachweis\": \"Foto: Name\"}], \"acts\": [...]} ergänzen – dann wird der Ort auf der Karte freigekratzt und erscheint im Rückblick. \"platzhalter\": vorläufige Monate ohne Ort (monat JJJJ-MM, optional titel); ein Platzhalter verschwindet automatisch, sobald in diesem Monat ein echter Termin steht. TESTTERMINE: Alle Einträge mit \"beispiel\": true sind erfunden (als BEISPIEL markiert, Anmeldung gesperrt) – vor dem Start löschen.",
+ "termine": [
+  {
+   "id": "test-weinsberg",
+   "ort": "Weinsberg",
+   "datum": "2027-02-21",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielhalle, Musterstraße 1 (erfunden)",
+   "partner": [
+    "Beispielverein (erfunden)"
+   ],
+   "beschreibung": "Beispieltext: So könnte die Beschreibung eines Abends aussehen.",
+   "programm": {
+    "workshops": [
+     {
+      "id": "singen",
+      "titel": "Singen (Beispiel)",
+      "beschreibung": "Beispiel: Stimme aufwärmen, gemeinsam ein Lied lernen.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 15
+     },
+     {
+      "id": "band",
+      "titel": "Bandcoaching (Beispiel)",
+      "beschreibung": "Beispiel: Zusammenspiel in der Band.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 8
+     }
+    ],
+    "open_stage": {
+     "beginn": "18:30",
+     "beschreibung": "Beispiel: Bühne frei für alle – Lied, Gedicht, Comedy oder Zaubertrick."
+    }
+   },
+   "fotos": [],
+   "status": "geplant",
+   "beispiel": true
+  },
+  {
+   "id": "test-badwimpfen",
+   "ort": "Bad Wimpfen",
+   "datum": "2027-03-21",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielsaal (erfunden)",
+   "partner": [
+    "Beispielgruppe (erfunden)"
+   ],
+   "programm": {
+    "workshops": [
+     {
+      "id": "theater",
+      "titel": "Theater & Impro (Beispiel)",
+      "beschreibung": "Beispiel: Spielen ohne Text.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 12
+     }
+    ],
+    "open_stage": {
+     "beginn": "18:30",
+     "beschreibung": "Beispiel: Open Stage für alle."
+    }
+   },
+   "fotos": [],
+   "status": "geplant",
+   "beispiel": true
+  },
+  {
+   "id": "test-eppingen",
+   "ort": "Eppingen",
+   "datum": "2027-04-18",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielort (erfunden)",
+   "partner": [],
+   "programm": {
+    "workshops": [],
+    "open_stage": {
+     "beginn": "18:00",
+     "beschreibung": "Beispiel: nur Open Stage, ohne Workshops."
+    }
+   },
+   "fotos": [],
+   "status": "geplant",
+   "beispiel": true
+  },
+  {
+   "id": "test-moeckmühl",
+   "ort": "Möckmühl",
+   "datum": "2027-05-23",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielhalle, Musterstraße 1 (erfunden)",
+   "partner": [
+    "Beispielverein (erfunden)"
+   ],
+   "beschreibung": "Beispieltext: So könnte die Beschreibung eines Abends aussehen.",
+   "programm": {
+    "workshops": [
+     {
+      "id": "singen",
+      "titel": "Singen (Beispiel)",
+      "beschreibung": "Beispiel: Stimme aufwärmen, gemeinsam ein Lied lernen.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 15
+     },
+     {
+      "id": "band",
+      "titel": "Bandcoaching (Beispiel)",
+      "beschreibung": "Beispiel: Zusammenspiel in der Band.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 8
+     }
+    ],
+    "open_stage": {
+     "beginn": "18:30",
+     "beschreibung": "Beispiel: Bühne frei für alle – Lied, Gedicht, Comedy oder Zaubertrick."
+    }
+   },
+   "fotos": [],
+   "status": "geplant",
+   "beispiel": true
+  },
+  {
+   "id": "test-brackenheim",
+   "ort": "Brackenheim",
+   "datum": "2027-06-20",
+   "beginn": "15:00",
+   "ende": "20:00",
+   "ort_detail": "Beispielsaal (erfunden)",
+   "partner": [
+    "Beispielgruppe (erfunden)"
+   ],
+   "programm": {
+    "workshops": [
+     {
+      "id": "theater",
+      "titel": "Theater & Impro (Beispiel)",
+      "beschreibung": "Beispiel: Spielen ohne Text.",
+      "leitung": "Beispiel-Leitung",
+      "plaetze": 12
+     }
+    ],
+    "open_stage": {
+     "beginn": "18:30",
+     "beschreibung": "Beispiel: Open Stage für alle."
+    }
+   },
+   "fotos": [],
+   "status": "geplant",
+   "beispiel": true
+  }
+ ],
  "platzhalter": [
   {
    "monat": "2027-02"

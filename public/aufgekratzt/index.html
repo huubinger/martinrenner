@@ -246,7 +246,7 @@ section,header{scroll-margin-top:72px}
 .wolke .a{font-size:1.5em;color:#fff}.wolke .b{font-family:Caveat,cursive;font-size:1.7em;color:var(--mint)}
 .wolke .c{text-transform:uppercase;letter-spacing:.08em;font-size:.95em;color:var(--lila)}.wolke .d{font-size:1.25em;color:var(--gold)}
 .wolke .e{font-family:Caveat,cursive;font-size:1.8em;color:var(--pink)}
-.zettel{background:#f6f0e2;color:#2c1850;border-radius:4px;padding:20px 24px 18px;transform:rotate(-1.2deg);box-shadow:0 10px 30px rgb(0 0 0/.35);max-width:420px;margin:14px 0 18px}
+.zettel{background:#f6f0e2;color:#2c1850;border-radius:4px;padding:18px 22px 14px;transform:rotate(-1.2deg);box-shadow:0 10px 30px rgb(0 0 0/.35);max-width:470px;margin:14px 0 18px}
 .zettel .titel{font-family:Caveat,cursive;font-size:2em;font-weight:700;margin:0 0 4px;color:var(--pink)}
 .zettel ul{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;font-family:Caveat,cursive;font-size:1.45em;line-height:1.5}
 .zettel li{break-inside:avoid;white-space:nowrap}
@@ -285,6 +285,53 @@ footer a{color:#522583}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#160a28;color:#fff;border:1px solid var(--lila);padding:10px 18px;border-radius:999px;font-size:15px;z-index:60;transition:opacity .4s;max-width:92vw;text-align:center}
 @media (max-width:420px){.zettel ul{columns:1}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.k-pfeil,.k-schatten,.sm-ort.sm-blitz path{animation:none}}
+
+/* Übersichtlich: breite Abschnitte, große Kratzfotos */
+.wrap.breit{max-width:1240px}
+.lead{font-size:1.15em;color:#fff}
+.schmal{max-width:760px}
+.pink{color:var(--pink)}
+.seite h2{hyphens:manual}
+.seite{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center}
+.seite.links{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+@media (max-width:860px){.seite,.seite.links{grid-template-columns:minmax(0,1fr)}.seite.links .fotofeld{order:2}}
+.fotofeld{position:relative;margin:0;aspect-ratio:4/3;min-height:260px}
+.fotofeld.band{aspect-ratio:21/9;margin:34px 0 44px}
+@media (max-width:860px){.fotofeld.band{aspect-ratio:4/3}}
+.fotofeld canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fotofeld figcaption{position:absolute;right:4px;bottom:-22px;font-size:12px;color:var(--leise)}
+ol.ablauf{list-style:none;counter-reset:n;padding:0;margin:24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ol.ablauf li{counter-increment:n;background:var(--bg);border-radius:10px;padding:14px 16px 14px 56px;position:relative}
+section:not(.hell) ol.ablauf li{background:var(--bg2)}
+ol.ablauf li::before{content:counter(n);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--lila);color:#1d0f33;font-weight:800;display:grid;place-items:center}
+ol.ablauf li:last-child::before{background:var(--pink);color:#fff}
+ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font-size:.95em}
+#mitmachen h3,#foerderung h3{font-size:1.5em;margin:0 0 8px}
+.haken{list-style:none;padding:0;margin:18px 0 0}
+.haken li{padding:6px 0 6px 32px;position:relative}
+.haken li::before{content:'✓';position:absolute;left:4px;top:4px;color:var(--mint);font-weight:800;font-size:1.15em}
+.wir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px);align-items:start;margin-top:30px}
+.wir figure{margin:0}
+.wir img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}
+.wir figcaption{margin-top:10px;color:var(--leise)}.wir figcaption b{color:#fff}
+.wir .polaroid{margin:0;width:auto;transform:rotate(2.5deg)}
+.wir .polaroid img{aspect-ratio:3/4;border-radius:0}
+.wir .polaroid figcaption{margin:0;color:#522583}
+@media (max-width:700px){.wir{grid-template-columns:1fr 1fr}.wir .polaroid{grid-column:1/-1;width:min(300px,80%);margin:10px auto 0}}
+.partnerseite{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,64px);align-items:start}
+.partnerseite .kopfzeile{text-align:left;margin:0;max-width:none}
+.partnerseite .formkasten{margin:0;max-width:none}
+.partnerseite .direkt{text-align:left;margin:30px 0 0;padding-top:22px;border-top:1px solid rgb(180 142 230/.25)}
+.partnerseite .kontaktwege{justify-content:flex-start;margin:14px 0}
+.klein{font-size:14px}
+@media (max-width:900px){.partnerseite{grid-template-columns:minmax(0,1fr)}}
+/* Termine kompakt: offene Monate als Leiste */
+.monate{display:flex;flex-wrap:wrap;gap:10px;margin:0}
+.monat{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:92px;min-height:74px;padding:8px 12px;border:2px dashed rgb(232 196 106/.55);border-radius:10px;color:var(--text);text-decoration:none;line-height:1.15;text-align:center}
+.monat b{color:var(--gold);font-size:1.2em}.monat small{color:var(--leise);font-size:.82em}
+.monat:hover{border-color:var(--gold);background:rgb(232 196 106/.08)}
+.monat.fest{border-style:solid;border-color:var(--gold)}
+.offen-titel{margin:28px 0 12px;font-weight:700;color:var(--leise)}
 </style>
 </head>
 <body>
@@ -351,88 +398,82 @@ footer a{color:#522583}
   </div>
 </section>
 
-<section class="hell" id="idee" data-kratz="idee">
-  <div class="wrap">
-    <h2>Was ist „Aufgekratzt“?</h2>
-    <p>Ein offener Abend für alle – zum Mitmachen, Zuschauen und Kennenlernen:</p>
-    <div class="ablauf">
-      <div><b>Ankommen</b><span>Snacks &amp; Getränke</span></div>
-      <div><b>Workshops</b><span>zum Mitmachen</span></div>
-      <div><b>Essen</b><span>und Gespräche</span></div>
-      <div><b>Open Stage</b><span>Bühne frei für alle</span></div>
+<section class="hell" id="idee">
+  <div class="wrap breit seite">
+    <div class="text">
+      <h2>Was ist „Aufgekratzt“?</h2>
+      <p class="lead">Ein offener Abend für alle – zum Mitmachen, Zuschauen und Kennenlernen.</p>
+      <ol class="ablauf">
+        <li><b>Ankommen</b><span>Snacks &amp; Getränke</span></li>
+        <li><b>Workshops</b><span>zum Mitmachen</span></li>
+        <li><b>Essen</b><span>und Gespräche</span></li>
+        <li><b>Open Stage</b><span>Bühne frei für alle</span></li>
+      </ol>
+      <p>Wer will, geht zum Schluss auf die Bühne – egal ob zum ersten Mal oder mit jahrelanger Erfahrung. Wer lieber zuschaut, ist genauso willkommen.</p>
     </div>
-    <p>Wer will, geht zum Schluss auf die Bühne – egal ob zum ersten Mal oder mit jahrelanger Erfahrung. Wer lieber zuschaut, ist genauso willkommen.</p>
+    <figure class="fotofeld" data-bild="idee:1"></figure>
   </div>
 </section>
 
-<section id="alle" data-kratz="alle">
-  <div class="wrap">
-    <h2>Wen suchen wir?</h2>
-    <p class="gross">Alle!</p>
-    <p>Künstlerinnen und Künstler, Bands, Chöre und Musikvereine, Theater- und Tanzgruppen – und genauso Feuerwehren, Sportvereine, Jugendtreffs, Kirchengemeinden, Heimatvereine und Initiativen. Ihr müsst selbst nichts aufführen. Wichtig ist nur, dass ihr in eurem Ort mit anpackt und die Leute kennt.</p>
-  </div>
-</section>
-
-<section class="hell" id="mitmachen" data-kratz="mitmachen">
-  <div class="wrap zwei">
-    <div>
-      <h2>Open Stage: Alles ist möglich</h2>
-      <p>Nicht nur Musik! Auf die Bühne darf, was euch Spaß macht, zum Beispiel:</p>
-      <div class="wolke">
-        <span class="a">Lied</span><span class="c">Poetry Slam</span><span class="b">Band</span><span class="d">Zaubertrick</span>
-        <span class="b">Gedicht</span><span class="a">Comedy</span><span class="c">Instrument</span><span class="d">Tanz</span>
-        <span class="a">Theaterszene</span><span class="b">Chor</span><span class="c">Lesung</span><span class="d">Akrobatik</span>
-        <span class="b">Kunst zum Zeigen</span><span class="e">… und eure Idee!</span>
+<section id="mitmachen">
+  <div class="wrap breit">
+    <h2>Wen suchen wir? <span class="pink">Alle!</span></h2>
+    <p class="lead schmal">Künstlerinnen und Künstler, Bands, Chöre und Musikvereine, Theater- und Tanzgruppen – und genauso Feuerwehren, Sportvereine, Jugendtreffs, Kirchengemeinden und Initiativen. Ihr müsst selbst nichts aufführen. Wichtig ist nur, dass ihr in eurem Ort mit anpackt und die Leute kennt.</p>
+    <figure class="fotofeld band" data-bild="alle:0"></figure>
+    <div class="zwei">
+      <div>
+        <h3>Open Stage: Alles ist möglich</h3>
+        <p>Nicht nur Musik! Auf die Bühne darf, was euch Spaß macht:</p>
+        <div class="wolke">
+          <span class="a">Lied</span><span class="c">Poetry Slam</span><span class="b">Band</span><span class="d">Zaubertrick</span>
+          <span class="b">Gedicht</span><span class="a">Comedy</span><span class="c">Tanz</span><span class="d">Theaterszene</span>
+          <span class="e">… und eure Idee!</span>
+        </div>
+        <p class="leise">Ein Auftritt dauert ein paar Minuten. Um Ton, Licht und Moderation kümmern wir uns.</p>
       </div>
-      <p>Ein Auftritt dauert ein paar Minuten. Um Ton, Licht und Moderation kümmern wir uns.</p>
-    </div>
-    <div>
-      <h2>Workshops nach Wunsch</h2>
-      <p>Wir stellen die Workshops passend zu eurem Ort zusammen, zum Beispiel:</p>
-      <div class="zettel">
-        <p class="titel">Wunschzettel</p>
-        <ul><li>Singen</li><li>Bandcoaching</li><li>Songwriting</li><li>Beatbox</li><li>Tanz</li><li>Theater &amp; Impro</li><li>Bühnenauftritt</li><li>Ton &amp; Licht</li><li>euer Wunsch</li></ul>
+      <div>
+        <h3>Workshops nach Wunsch</h3>
+        <p>Wir stellen die Workshops passend zu eurem Ort zusammen:</p>
+        <div class="zettel">
+          <p class="titel">Wunschzettel</p>
+          <ul><li>Singen</li><li>Bandcoaching</li><li>Songwriting</li><li>Beatbox</li><li>Tanz</li><li>Theater &amp; Impro</li><li>Ton &amp; Licht</li><li>euer Wunsch</li></ul>
+        </div>
+        <p class="leise">Für Anfänger und Erfahrene, für Jung und Alt.</p>
       </div>
-      <p>Für Anfängerinnen und Anfänger genauso wie für alle mit Erfahrung, für Jung und Alt.</p>
     </div>
   </div>
 </section>
 
-<section id="foerderung" data-kratz="foerderung">
-  <div class="wrap">
-    <h2>Kultur vor Ort – bezahlt aus der Förderung</h2>
-    <p>„Aufgekratzt“ ist Teil unseres Projekts „Klingt nach Hier“, das die Kulturstiftung des Bundes im Programm LOKAL fördert. Diese Fördergelder setzen wir gezielt dort ein, wo Kultur entsteht: bei euch vor Ort.</p>
-    <p><b>Kosten, Organisation und Abwicklung liegen komplett beim Kreatief.</b></p>
-    <p class="ball">Ihr müsst nur anschieben – dann liegt der Ball bei uns.</p>
-    <div class="listen">
-      <div><h3>Das übernimmt das Kreatief</h3><ul>
-        <li>alle Kosten für den Abend (aus der Förderung)</li><li>Planung, Organisation und Abrechnung</li>
-        <li>Bühne, Ton, Licht und Moderation</li><li>Workshop-Leitung</li><li>Plakate, Flyer, Social Media und Presse</li></ul></div>
-      <div><h3>Das habt ihr davon</h3><ul>
-        <li>ein Kulturabend in eurem Ort, ohne finanzielles Risiko</li><li>eine Bühne für euren Verein, eure Gruppe oder Band</li>
-        <li>neue Gesichter und vielleicht neue Mitglieder</li><li>Nennung in Moderation, Werbung und Social Media</li>
-        <li>Fotos vom Abend für eure eigenen Kanäle</li></ul></div>
+<section class="hell" id="foerderung">
+  <div class="wrap breit seite links">
+    <figure class="fotofeld" data-bild="foerderung:0"></figure>
+    <div class="text">
+      <h2>Kostet euch nichts – bezahlt aus der Förderung</h2>
+      <p>„Aufgekratzt“ ist Teil unseres Projekts „Klingt nach Hier“, das die Kulturstiftung des Bundes im Programm LOKAL fördert. Kosten, Organisation und Abwicklung liegen komplett beim Kreatief.</p>
+      <p class="ball">Ihr müsst nur anschieben – dann liegt der Ball bei uns.</p>
+      <ul class="haken">
+        <li>Bühne, Ton, Licht, Moderation und Workshop-Leitung bringen wir mit</li>
+        <li>Plakate, Flyer, Social Media und Presse machen wir</li>
+        <li>ihr bekommt eine Bühne, neue Gesichter und Fotos vom Abend</li>
+      </ul>
     </div>
   </div>
 </section>
 
-<section class="hell" id="wir">
-  <div class="wrap">
+<section id="wir">
+  <div class="wrap breit">
     <h2>Wer steckt dahinter?</h2>
+    <p class="lead schmal">Martin Renner und Patrick Bach vom Kreatief aus Neckarsulm. In jedem Ort steckt mehr drin, als man denkt – und das wollen wir freikratzen. Martin kümmert sich um Organisation, Technik und Abwicklung und ist euer erster Ansprechpartner. Patrick ist für Workshops, Bühne und Musik zuständig.</p>
     <div class="wir">
-      <figure><img src="/aufgekratzt/bilder/bus_martin.jpg" alt="Martin Renner" loading="lazy"><figcaption><b>Martin Renner</b><br><small>Projektleitung</small></figcaption></figure>
-      <figure><img src="/aufgekratzt/bilder/bus_patrick.jpg" alt="Patrick Bach" loading="lazy"><figcaption><b>Patrick Bach</b><br><small>Künstlerische Leitung</small></figcaption></figure>
-      <div class="text">
-        <p>Wir sind Martin Renner und Patrick Bach vom Kreatief aus Neckarsulm. In jedem Ort steckt mehr drin, als man denkt – und das wollen wir freikratzen. Wir bringen Bühne, Technik und Ideen mit. Was wir noch brauchen, seid ihr – Menschen vor Ort, die sagen: „Kommt zu uns, hier ist was los!“</p>
-        <p>Martin kümmert sich als Projektleitung um Organisation, Technik und Abwicklung und ist euer erster Ansprechpartner. Patrick ist als künstlerischer Leiter für Workshops, Bühne und Musik zuständig.</p>
-        <figure class="polaroid"><img src="/aufgekratzt/bilder/selfie.jpg" alt="Selfie von Patrick Bach und Martin Renner" loading="lazy" width="1126" height="1650"><figcaption>Patrick &amp; Martin<br><span>bis bald bei euch!</span></figcaption></figure>
-      </div>
+      <figure><img src="/aufgekratzt/bilder/bus_martin.jpg" alt="Martin Renner" loading="lazy"><figcaption><b>Martin Renner</b> · Projektleitung</figcaption></figure>
+      <figure><img src="/aufgekratzt/bilder/bus_patrick.jpg" alt="Patrick Bach" loading="lazy"><figcaption><b>Patrick Bach</b> · Künstlerische Leitung</figcaption></figure>
+      <figure class="polaroid"><img src="/aufgekratzt/bilder/selfie.jpg" alt="Selfie von Patrick Bach und Martin Renner" loading="lazy" width="1126" height="1650"><figcaption>Patrick &amp; Martin <span>– bis bald bei euch!</span></figcaption></figure>
     </div>
     <p class="nachweis">Fotos im Bus: Ramona Maas</p>
   </div>
 </section>
 
-<section id="fragen">
+<section class="hell" id="fragen">
   <div class="wrap faq">
     <h2>Häufige Fragen</h2>
     <details><summary>Kostet das Eintritt?</summary><p>Das klären wir mit jedem Ort gemeinsam. Unser Ziel ist, dass der Abend für alle offen ist.</p></details>
@@ -449,22 +490,18 @@ footer a{color:#522583}
 </section>
 
 <section class="kontakt" id="partner">
-  <div class="wrap">
+  <div class="wrap breit partnerseite">
     <div class="kopfzeile">
       <p class="hand">Wo sollen wir als Nächstes kratzen?</p>
-      <h2>Wir suchen Partner vor Ort.</h2>
-      <p>Meldet euch einfach bei uns. Dann telefonieren wir oder kommen auf einen Kaffee vorbei und besprechen alles Weitere direkt mit euch: welcher Ort und welcher Raum passen, welcher Termin, was ihr euch für den Abend wünscht und wer bei euch mitmachen möchte. Ihr entscheidet, wie viel ihr selbst einbringen wollt.</p>
+      <h2>Werdet Partner vor Ort.</h2>
+      <p>Meldet euch einfach. Dann telefonieren wir oder kommen auf einen Kaffee vorbei und besprechen alles Weitere: Ort, Raum, Termin und was ihr euch für den Abend wünscht. Ihr entscheidet, wie viel ihr selbst einbringen wollt.</p>
+      <div class="direkt" id="kontakt">
+        <p><b>Lieber direkt?</b> Martin Renner ist euer Ansprechpartner.</p>
+        <p class="kontaktwege"><a class="knopf" href="mailto:info@kreatief-neckarsulm.de?subject=Aufgekratzt%20%E2%80%93%20wir%20sind%20dabei">info@kreatief-neckarsulm.de</a><a class="knopf zweit" href="tel:+491785483836">0178 5483836</a></p>
+        <p class="leise klein">Kreatief – Kultur im Unterland e.V. · Marktstraße 42 · 74172 Neckarsulm</p>
+      </div>
     </div>
     <div class="formkasten" id="partnerformular"></div>
-  </div>
-</section>
-
-<section class="kontaktband" id="kontakt">
-  <div class="wrap">
-    <h2>Kontakt</h2>
-    <p>Lieber direkt? Schreibt uns oder ruft an – Martin Renner ist euer Ansprechpartner.</p>
-    <p class="kontaktwege"><a class="knopf" href="mailto:info@kreatief-neckarsulm.de?subject=Aufgekratzt%20%E2%80%93%20wir%20sind%20dabei">info@kreatief-neckarsulm.de</a><a class="knopf zweit" href="tel:+491785483836">0178 5483836</a></p>
-    <p class="leise">Kreatief – Kultur im Unterland e.V. · Marktstraße 42 · 74172 Neckarsulm</p>
   </div>
 </section>
 </main>
@@ -945,20 +982,19 @@ function terminListe() {
   document.getElementById('legende-fahne').hidden = !liste.length;
   document.getElementById('legende-offen').hidden = !platz.length;
   document.getElementById('vorlhinweis').hidden = !platz.length;
+  document.getElementById('termine-stempel').hidden = !liste.some(t => t.beispiel);
   if (!liste.length && !platz.length) return;
-  const karten = [...liste.map(t => ({k: String(t.datum).slice(0, 7), t})), ...platz.map(p => ({k: p.monat, p}))].sort((a, b) => a.k.localeCompare(b.k));
-  const platzKarte = p => { const [y, m] = p.monat.split('-').map(Number);
-    return `<a class="tkarte vorl" href="#partner"><span class="dat"><b>${MK[m - 1]}</b><small>${y}</small></span>
-      <span class="tinfo">${p.titel ? `<span class="th fest">${esc(p.titel)}</span><span class="tp">Ort folgt</span>` : `<span class="th">Ort folgt – vielleicht bei euch?</span>`}
-      <span class="tp">${esc(p.programm || 'Workshops nach Wunsch · Open Stage')}</span></span>
-      <span class="mehr">Partner werden →</span></a>`; };
-  box.innerHTML = `<div class="tliste">${karten.map(({t, p}) => { if (p) return platzKarte(p); const d = datum(t.datum), ws = t.programm?.workshops || [];
+  const monat = p => { const [y, m] = p.monat.split('-').map(Number);
+    return `<a class="monat${p.titel ? ' fest' : ''}" href="#partner" title="${p.titel ? esc(p.titel) + ' – ' : ''}Ort noch offen – Partner werden"><b>${MK[m - 1]}</b><small>${p.titel ? esc(p.titel) : y}</small></a>`; };
+  const karte = t => { const d = datum(t.datum), ws = t.programm?.workshops || [];
     return `<button type="button" class="tkarte" data-id="${esc(t.id)}">${t.beispiel ? '<span class="stempel">BEISPIEL</span>' : ''}
       <span class="dat"><b>${d.getDate()}</b><small>${MK[d.getMonth()]} ${d.getFullYear()}</small></span>
-      <span class="tinfo"><span class="th">${esc(t.ort)}</span><span class="tp">${WT[d.getDay()]} · ${esc(zeitraum(t))}</span>${t.ort_detail ? `<span class="tp">${esc(t.ort_detail)}</span>` : ''}
+      <span class="tinfo"><span class="th">${esc(t.ort)}</span><span class="tp">${WT[d.getDay()]} · ${esc(zeitraum(t))}</span>
       <span class="tp">${[ws.length ? (ws.length === 1 ? 'ein Workshop' : `${zahl(ws.length)} Workshops`) : '', t.programm?.open_stage ? 'Open Stage' : ''].filter(Boolean).join(' · ')}</span></span>
-      <span class="mehr">Details und Anmeldung →</span></button>`; }).join('')}</div>
-    <p class="nachweis" style="margin-top:18px">Euer Ort ist noch nicht dabei? <a href="#partner">Meldet euch als Partner vor Ort.</a></p>`;
+      <span class="mehr">Details und Anmeldung →</span></button>`; };
+  box.innerHTML = (liste.length ? `<div class="tliste">${liste.map(karte).join('')}</div>` : '')
+    + (platz.length ? `${liste.length ? '<p class="offen-titel">Noch offen – vielleicht bei euch?</p>' : ''}<div class="monate">${platz.map(monat).join('')}</div>` : '')
+    + `<p class="nachweis" style="margin-top:18px">Euer Ort ist noch nicht dabei? <a href="#partner">Meldet euch als Partner vor Ort.</a></p>`;
   box.querySelectorAll('button.tkarte').forEach(b => b.onclick = () => zeigeTermin(TERMINE.find(t => t.id === b.dataset.id)));
 }
 function rueckListe() {
@@ -1106,164 +1142,66 @@ baueFormular(document.getElementById('partnerformular'), 'partner');
 const KRATZ = {"idee": [{"basis": "/aufgekratzt/bilder/kratz/idee-1", "nachweis": "Foto: René Schreier", "pos": "45% 35%"}, {"basis": "/aufgekratzt/bilder/kratz/idee-2", "nachweis": "Foto: René Schreier", "pos": "50% 40%"}], "alle": [{"basis": "/aufgekratzt/bilder/kratz/alle-1", "nachweis": "Foto: Michael Schaffert", "pos": "50% 50%"}, {"basis": "/aufgekratzt/bilder/kratz/alle-2", "nachweis": "Foto: René Schreier", "pos": "45% 40%"}, {"basis": "/aufgekratzt/bilder/kratz/alle-3", "nachweis": "Foto: Michael Schaffert", "pos": "55% 55%"}], "mitmachen": [{"basis": "/aufgekratzt/bilder/kratz/mitmachen-1", "nachweis": "Foto: René Schreier", "pos": "55% 55%"}, {"basis": "/aufgekratzt/bilder/kratz/mitmachen-2", "nachweis": "Foto: Michael Schaffert", "pos": "68% 45%"}, {"basis": "/aufgekratzt/bilder/kratz/mitmachen-3", "nachweis": "Foto: René Schreier", "pos": "45% 40%"}], "foerderung": [{"basis": "/aufgekratzt/bilder/kratz/foerderung-1", "nachweis": "Foto: René Schreier", "pos": "45% 40%"}, {"basis": "/aufgekratzt/bilder/kratz/foerderung-2", "nachweis": "Foto: Michael Schaffert", "pos": "50% 45%"}]};
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function zufall(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function textKaesten(sec) {
-  const r0 = sec.getBoundingClientRect(), k = [];
-  const add = r => { if (r.width > 1 && r.height > 1) k.push({x: r.left - r0.left, y: r.top - r0.top, w: r.width, h: r.height}); };
-  const tw = document.createTreeWalker(sec.querySelector('.wrap'), NodeFilter.SHOW_TEXT, {acceptNode: n => n.textContent.trim() ? 1 : 2});
-  const rg = document.createRange();
-  for (let n; (n = tw.nextNode());) { rg.selectNodeContents(n); for (const r of rg.getClientRects()) add(r); }
-  sec.querySelectorAll('.zettel,.ablauf > div,.listen > div,.knopf,img,input,select,textarea').forEach(e => add(e.getBoundingClientRect()));
-  return k;
-}
-function KratzBild(sec, bilder, seed) {
-  const cv = document.createElement('canvas'); cv.className = 'kratzleinwand'; cv.setAttribute('aria-hidden', 'true');
-  sec.prepend(cv);
-  sec.querySelector('.wrap').insertAdjacentHTML('beforeend', '<p class="kratznachweis"></p>');
-  const nachweisEl = sec.querySelector('.kratznachweis');
-  // Bildnachweis nur für Fotos, die gerade wirklich durchscheinen
-  const nachweise = () => { nachweisEl.textContent = [...new Set(fenster.map((_, i) => bilder[i].nachweis))].join(' · '); };
-  const ctx = cv.getContext('2d'), maske = document.createElement('canvas'), mctx = maske.getContext('2d'), foto = document.createElement('canvas'), fctx = foto.getContext('2d');
-  let fenster = [];
-  const imFenster = (x, y) => fenster.findIndex(b => x > b.x + 10 && x < b.x + b.w - 10 && y > b.y + 10 && y < b.y + b.h - 10);
-  let W = 0, H = 0, S = 1, formen = [], extra = [], fortschritt = RUHIG ? 1 : 0, imgs = null, kaesten = [], sichtbar = false;
-  const frei = (x0, y0, x1, y1, rand) => x0 > 4 && y0 > 4 && x1 < W - 4 && y1 < H - 4 &&
-    !kaesten.some(k => x0 < k.x + k.w + rand && x1 > k.x - rand && y0 < k.y + k.h + rand && y1 > k.y - rand);
-  // Formen: Kratzbündel (zwei bis vier parallele Fingernagel-Spuren), freigerubbelte Flecken, Krümel
+// Großes Kratzfoto: das Foto liegt unter der dunklen Fläche und scheint durch einen freigerubbelten Fleck
+function FotoFeld(el, bild, seed) {
+  const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.append(cv);
+  const cap = document.createElement('figcaption'); cap.textContent = bild.nachweis; el.append(cap);
+  const ctx = cv.getContext('2d'), mk = document.createElement('canvas'), mc = mk.getContext('2d');
+  let W = 0, H = 0, D = 1, img = null, t = RUHIG ? 1 : 0, form = null, extra = [];
+  const [px, py] = (bild.pos || '50% 45%').split(' ').map(v => parseFloat(v) / 100);
   function planen() {
-    const R = zufall(seed), klein = W < 700, faktor = klein ? .55 : Math.min(1.25, W / 1100);
-    const ziel = klein ? 4 : 8; formen = [];
-    // zuerst je Foto ein großer freigerubbelter Fleck (so groß, wie Platz ist), dann Kratzbündel
-    for (let i = 0; i < bilder.length; i++) for (const rMax of [150, 120, 95, 75, 58, 44]) {
-      const r = rMax * faktor; let ok = false;
-      for (let v = 0; v < 400 && !ok; v++) {
-        const x = R() * W, y = R() * H;
-        if (!frei(x - r * 1.22, y - r * .95, x + r * 1.22, y + r * .95, 14)) continue;
-        formen.push(fleck(R, x, y, r)); ok = true;
-      }
-      if (ok) break;
+    const R = zufall(seed), umriss = [], ph = R() * 6;
+    for (let a = 0; a < 6.283; a += .05) {
+      const n = .9 + .05 * Math.sin(a * 3 + ph) + .03 * Math.sin(a * 9 + ph * 2) + (R() - .5) * .05;
+      umriss.push([Math.cos(a) * n, Math.sin(a) * n]);
     }
-    fenster = formen.map((f, i) => {
-      const im = imgs?.[i], asp = im ? im.naturalHeight / im.naturalWidth : 2 / 3;
-      const [px, py] = (bilder[i].pos || '50% 45%').split(' ').map(v => parseFloat(v) / 100);
-      const bw = Math.max(f.r * 3.6, klein ? 300 : 520), bh = bw * asp;
-      return {x: f.x - px * bw, y: f.y - py * bh, w: bw, h: bh};
-    });
-    formen.forEach((f, i) => f.bild = i);
-    nachweise();
-    if (!fenster.length) return;
-    for (let v = 0; v < 900 && formen.length < ziel; v++) {
-      const b = fenster[Math.floor(R() * fenster.length)], istFleck = R() < .25, x = b.x + R() * b.w, y = b.y + R() * b.h;
-      if (istFleck) {
-        const r = (30 + R() * 34) * faktor;
-        if (!frei(x - r * 1.22, y - r * .95, x + r * 1.22, y + r * .95, 14)) continue;
-        const f = fleck(R, x, y, r); f.bild = imFenster(x, y); if (f.bild < 0) continue; formen.push(f);
-      } else {
-        const n = 2 + Math.floor(R() * 3), lang = (90 + R() * 190) * faktor, w = (-.6 + R() * 1.2) + (R() < .5 ? 0 : Math.PI), breite = (7 + R() * 9) * faktor, abst = breite * (1.6 + R() * .6);
-        const dx = Math.cos(w), dy = Math.sin(w), nx = -dy, ny = dx, spuren = [];
-        for (let i = 0; i < n; i++) {
-          const ver = (i - (n - 1) / 2) * abst, l = lang * (.7 + R() * .3), sx = x + nx * ver + dx * R() * 12, sy = y + ny * ver + dy * R() * 12, pts = [];
-          for (let s = 0; s <= l; s += 6) pts.push([sx + dx * s + nx * (R() - .5) * 2.2, sy + dy * s + ny * (R() - .5) * 2.2, breite * (.55 + .45 * Math.sin(Math.PI * s / l)) * (.8 + R() * .35)]);
-          spuren.push(pts);
-        }
-        const alle = spuren.flat(), xs = alle.map(p => p[0]), ys = alle.map(p => p[1]);
-        if (!frei(Math.min(...xs) - breite, Math.min(...ys) - breite, Math.max(...xs) + breite, Math.max(...ys) + breite, 16)) continue;
-        const bi = imFenster(spuren[0][0][0], spuren[0][0][1]);
-        if (bi < 0 || spuren.flat().some(([px, py]) => imFenster(px, py) !== bi)) continue;
-        formen.push({typ: 'spur', bild: bi, spuren, krumen: krumen(R, x + dx * lang, y + dy * lang, 30 * faktor)});
-      }
+    const spuren = [];
+    for (let i = 0; i < 5; i++) {
+      const w = R() * 6.283, l0 = .78, l1 = .97 + R() * .02, n = 2 + Math.floor(R() * 2), br = .012 + R() * .01;
+      for (let j = 0; j < n; j++) { const v = (j - (n - 1) / 2) * .045; spuren.push([w + v, l0, l1, br]); }
     }
-  }
-  // Fleck wie mit der Münze gerubbelt: breiter als hoch, ausgefranster Rand, Rubbelstriche in Reibrichtung
-  function fleck(R, x, y, r) {
-    const umriss = [], w = (R() - .5) * .24, phase = R() * 6;
-    for (let a = 0; a < 6.283; a += .09) {
-      const n = .78 + .14 * Math.sin(a * 3 + phase) + .08 * Math.sin(a * 7 + phase * 2) + (R() - .5) * .16;
-      umriss.push([Math.cos(a) * r * 1.1 * n, Math.sin(a) * r * .78 * n]);
-    }
-    const striche = [];
-    for (let i = 0; i < 12; i++) { const v = (R() - .5) * r * 1.1, l = r * (.85 + R() * .2); striche.push([-l, v + (R() - .5) * 8, l, v + (R() - .5) * 8, 1.5 + R() * 3.5]); }
-    return {typ: 'fleck', x, y, r, w, umriss, striche, krumen: krumen(R, x, y, r * 1.35)};
-  }
-  function krumen(R, x, y, r) { const k = []; for (let i = 0; i < 9; i++) { const a = R() * 6.283, d = r * (.4 + R() * .8), kx = x + Math.cos(a) * d, ky = y + Math.sin(a) * d; if (frei(kx - 4, ky - 4, kx + 4, ky + 4, 10)) k.push([kx, ky, .8 + R() * 2.2]); } return k; }
-  function formZeichnen(c, f, t, plus) {
-    if (f.typ === 'fleck') {
-      if (t <= 0) return;
-      const s = .35 + .65 * t;
-      c.save(); c.translate(f.x, f.y); c.rotate(f.w); c.scale(s, s);
-      c.beginPath(); f.umriss.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-      if (plus) { c.lineWidth = plus * 2 / s; c.stroke(); }
-      c.fill();
-      for (const [x0, y0, x1, y1, b] of f.striche) { c.lineWidth = (b + plus * 2) / s; c.beginPath(); c.moveTo(x0 * t, y0); c.lineTo(x1 * t, y1); c.stroke(); }
-      c.restore();
-    } else for (const pts of f.spuren) {
-      const n = Math.ceil(pts.length * t);
-      for (let i = 1; i < n; i++) { const [x0, y0, b0] = pts[i - 1], [x1, y1, b1] = pts[i]; c.lineWidth = (b0 + b1) / 2 + plus * 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
-    }
-    if (t >= 1) for (const [x, y, r] of f.krumen) { c.beginPath(); c.arc(x, y, r + plus * .5, 0, 7); c.fill(); }
-  }
-  function zeichnen() {
-    if (!W || !H || !imgs || !foto.width || !foto.height) return;
-    const alle = (c, plus, nur) => {
-      c.lineCap = 'round'; c.lineJoin = 'round';
-      formen.forEach((f, i) => { if (nur === undefined || f.bild === nur) formZeichnen(c, f, Math.max(0, Math.min(1, fortschritt * formen.length * .6 - i * .6 + .6)), plus); });
-      for (const s of extra) if (nur === undefined || s[5] === nur) { c.lineWidth = s[4] + plus * 2; c.beginPath(); c.moveTo(s[0], s[1]); c.lineTo(s[2], s[3]); c.stroke(); }
-    };
-    // Rand der Kratzer: helle, leicht goldene Kante wie abgeschabte Farbe
-    ctx.setTransform(S, 0, 0, S, 0, 0); ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = ctx.strokeStyle = 'rgba(232,196,106,.5)'; alle(ctx, 1.6);
-    // je Foto: formatfüllend über den ganzen Abschnitt, sichtbar nur in „seinen“ Kratzern
-    imgs.forEach((im, i) => {
-      mctx.setTransform(S, 0, 0, S, 0, 0); mctx.clearRect(0, 0, W, H); mctx.fillStyle = mctx.strokeStyle = '#000'; alle(mctx, 0, i);
-      fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, foto.width, foto.height);
-      const [px, py] = (bilder[i].pos || '50% 45%').split(' ').map(v => parseFloat(v) / 100);
-      // Bildmitte (pos) genau unter den großen Fleck dieses Fotos legen; so weit vergrößern, dass das Foto den Abschnitt trotzdem ganz deckt
-      const b = fenster[i]; if (!b) return;
-      fctx.drawImage(im, b.x * S, b.y * S, b.w * S, b.h * S);
-      fctx.globalCompositeOperation = 'destination-in'; fctx.drawImage(maske, 0, 0);
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(foto, 0, 0);
-    });
+    const krumen = []; for (let i = 0; i < 26; i++) { const a = R() * 6.283, d = .93 + R() * .1; krumen.push([a, d, .8 + R() * 2]); }
+    form = {umriss, spuren, krumen};
   }
   function messen() {
-    const r = sec.getBoundingClientRect(); W = r.width; H = r.height; S = Math.min(1.5, devicePixelRatio || 1);
-    for (const c of [cv, maske, foto]) { c.width = Math.round(W * S); c.height = Math.round(H * S); }
-    kaesten = textKaesten(sec); planen(); extra = [];
-    zeichnen();
+    const r = el.getBoundingClientRect(); D = Math.min(2, devicePixelRatio || 1);
+    W = r.width; H = r.height; cv.width = mk.width = Math.round(W * D); cv.height = mk.height = Math.round(H * D); zeichnen();
+  }
+  function zeichnen() {
+    if (!W || !form) return;
+    const cx = W / 2, cy = H / 2, rx = W / 2, ry = H / 2, e = 1 - Math.pow(1 - t, 3);
+    mc.setTransform(D, 0, 0, D, 0, 0); mc.clearRect(0, 0, W, H); mc.fillStyle = mc.strokeStyle = '#000'; mc.lineCap = 'round';
+    mc.beginPath(); form.umriss.forEach(([x, y], i) => { const X = cx + x * rx * (.55 + .45 * e), Y = cy + y * ry * (.55 + .45 * e); i ? mc.lineTo(X, Y) : mc.moveTo(X, Y); }); mc.closePath(); mc.fill();
+    for (const [w, l0, l1, br] of form.spuren) { const l = l0 + (l1 - l0) * Math.max(0, (t - .5) * 2); if (l <= l0) continue;
+      mc.lineWidth = br * Math.min(W, H) * 1.4; mc.beginPath(); mc.moveTo(cx + Math.cos(w) * rx * (l0 - .1), cy + Math.sin(w) * ry * (l0 - .1)); mc.lineTo(cx + Math.cos(w) * rx * l, cy + Math.sin(w) * ry * l); mc.stroke(); }
+    for (const [x0, y0, x1, y1, b] of extra) { mc.lineWidth = b; mc.beginPath(); mc.moveTo(x0, y0); mc.lineTo(x1, y1); mc.stroke(); }
+    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (img) {
+      const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+      ctx.drawImage(img, (W - iw) * px, (H - ih) * py, iw, ih);
+      ctx.globalCompositeOperation = 'destination-in'; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(mk, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(D, 0, 0, D, 0, 0);
+    }
+    if (t > .6) { ctx.fillStyle = 'rgba(232,196,106,.85)'; for (const [a, d, r] of form.krumen) { ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, r, 0, 6.283); ctx.fill(); } }
   }
   function laden() {
-    if (imgs) return;
-    const breit = innerWidth * Math.min(1.5, devicePixelRatio || 1) > 1100 ? 2000 : 1000;
+    if (img) return;
+    const breit = el.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1) > 1000 ? 2000 : 1000;
     const webp = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
-    Promise.all(bilder.map(b => new Promise(ok => { const im = new Image(); im.decoding = 'async'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = `${b.basis}-${breit}.${webp ? 'webp' : 'jpg'}`; })))
-      .then(l => { if (l.some(x => !x)) return; imgs = l; if (W) { planen(); extra = []; } zeichnen(); if (sichtbar) freikratzen(); });
+    const im = new Image(); im.decoding = 'async'; im.onload = () => { img = im; zeichnen(); los(); }; im.src = `${bild.basis}-${breit}.${webp ? 'webp' : 'jpg'}`;
   }
-  // Beim Hineinscrollen sanft weiter freikratzen
-  let animiert = RUHIG;
-  function freikratzen() {
-    if (animiert || !imgs) return; animiert = true;
-    const t0 = performance.now(), schritt = t => { fortschritt = Math.min(1, (t - t0) / 1600); zeichnen(); if (fortschritt < 1) requestAnimationFrame(schritt); };
-    requestAnimationFrame(schritt);
-  }
-  new IntersectionObserver(e => { if (e[0].isIntersecting) { sichtbar = true; laden(); freikratzen(); } }, {rootMargin: '300px 0px -15% 0px'}).observe(sec);
-  let rt = 0; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(messen, 150); }).observe(sec);
-  document.fonts.ready.then(messen);
-  // Desktop: beim Überfahren mit der Maus ein wenig mehr freilegen (nur auf freien Stellen, gedeckelt)
-  if (!RUHIG) {
-    let vorher = null, menge = 0, zt = 0;
-    sec.addEventListener('pointermove', e => {
-      if (e.pointerType !== 'mouse' || !imgs || menge > 2400) return;
-      const r = sec.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = W < 900 ? 6 : 9;
-      if (!frei(x - b, y - b, x + b, y + b, 14)) { vorher = null; return; }
-      if (vorher && Math.hypot(x - vorher[0], y - vorher[1]) > 5) {
-        const bi = imFenster(x, y); if (bi < 0 || imFenster(vorher[0], vorher[1]) !== bi) { vorher = [x, y]; return; }
-        extra.push([vorher[0], vorher[1], x, y, b * (.7 + Math.random() * .5), bi]); menge += Math.hypot(x - vorher[0], y - vorher[1]);
-        if (!zt) zt = requestAnimationFrame(() => { zt = 0; zeichnen(); });
-      }
-      if (!vorher || Math.hypot(x - vorher[0], y - vorher[1]) > 5) vorher = [x, y];
-    });
-    sec.addEventListener('pointerleave', () => { vorher = null; });
-  }
+  let gestartet = RUHIG, sichtbar = false;
+  function los() { if (gestartet || !img || !sichtbar) return; gestartet = true; const t0 = performance.now(), sch = n => { t = Math.min(1, (n - t0) / 1300); zeichnen(); if (t < 1) requestAnimationFrame(sch); }; requestAnimationFrame(sch); }
+  planen();
+  new IntersectionObserver(en => { if (en[0].isIntersecting) { sichtbar = true; laden(); los(); } }, {rootMargin: '300px 0px -12% 0px'}).observe(el);
+  new ResizeObserver(messen).observe(el);
+  // Desktop: mit der Maus noch ein bisschen weiterkratzen
+  let vor = null, menge = 0;
+  el.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' || !img || menge > 3000) return; const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+    if (vor && Math.hypot(x - vor[0], y - vor[1]) > 4) { extra.push([vor[0], vor[1], x, y, 14 + Math.random() * 8]); menge += Math.hypot(x - vor[0], y - vor[1]); requestAnimationFrame(zeichnen); }
+    vor = [x, y]; });
+  el.addEventListener('pointerleave', () => { vor = null; });
 }
-document.querySelectorAll('[data-kratz]').forEach((sec, i) => { const b = KRATZ[sec.dataset.kratz]; if (b && b.length) { sec.classList.add('kratzflaeche'); KratzBild(sec, b, 1234 + i * 977); } });
+document.querySelectorAll('.fotofeld[data-bild]').forEach((el, i) => { const [ab, nr] = el.dataset.bild.split(':'), b = KRATZ[ab]?.[+nr]; if (b) FotoFeld(el, b, 4242 + i * 977); });
 
 /* ================= Daten laden ================= */
 async function json(url) { try { const r = await fetch(url, {cache: 'no-store'}); return r.ok ? r.json() : null; } catch { return null; } }

@@ -1520,7 +1520,7 @@ function aufgekratztAufraeumen() {
 setTimeout(aufgekratztAufraeumen, 30 * 1000).unref();
 setInterval(aufgekratztAufraeumen, 24 * 60 * 60 * 1000).unref();
 function ladeAufgekratztTermine() {
-  try { return (JSON.parse(fs.readFileSync(AUFGEKRATZT_TERMINE_FILE, 'utf8')).termine || []).filter((t) => t && t.id); } catch { return []; }
+  try { return (JSON.parse(fs.readFileSync(AUFGEKRATZT_TERMINE_FILE, 'utf8')).termine || []).filter((t) => t && t.id && !t.beispiel); } catch { return []; }
 }
 const akText = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
 const akZeile = (v, max) => akText(v, max).replace(/\s+/g, ' ');
