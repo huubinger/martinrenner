@@ -1639,7 +1639,8 @@ app.post('/aufgekratzt/api/anmeldung', async (req, res) => {
   } else {
     transporter.sendMail({
       from: process.env.MAIL_FROM || process.env.SMTP_USER,
-      to: process.env.AUFGEKRATZT_MAIL_TO || process.env.CONTACT_TO || loadSettings().email,
+      // an beide: Vereinspostfach (AUFGEKRATZT_MAIL_TO) und Projektleitung (CONTACT_TO bzw. Einstellungen)
+      to: [...new Set([process.env.AUFGEKRATZT_MAIL_TO || 'info@kreatief-neckarsulm.de', process.env.CONTACT_TO || loadSettings().email].filter(Boolean))].join(', '),
       replyTo: email, subject: betreff, text: zeilen.join('\n'),
     }).catch((e) => console.error('Aufgekratzt: Benachrichtigung fehlgeschlagen (Anmeldung ist gespeichert):', e.message));
   }
