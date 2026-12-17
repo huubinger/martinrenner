@@ -23,14 +23,14 @@
 :root{--bg:#1d0f33;--bg2:#2c1850;--bg3:#3a2163;--lila:#b48ee6;--pink:#e2007a;--mint:#6fe3c4;--gold:#e8c46a;--text:#f3eefa;--leise:#c7b8dd;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:400 clamp(17px,1.15vw + 12px,20px)/1.55 'Zilla Slab',Georgia,serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--text);font:400 clamp(16px,.5vw + 12px,18px)/1.6 'Zilla Slab',Georgia,serif;overflow-x:clip}
 a{color:var(--mint)}
 h1,h2,h3{font-weight:700;line-height:1.1;margin:0 0 .5em}
-h2{font-size:clamp(28px,3.2vw + 14px,48px);overflow-wrap:break-word;hyphens:auto}
+h2{font-size:clamp(26px,1.8vw + 15px,40px);overflow-wrap:break-word;hyphens:auto}
 h3{font-size:1.2em;color:var(--gold)}
 .hand{font-family:Caveat,cursive;font-weight:700}
 .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
-section{padding:clamp(56px,8vw,110px) 0}
+section{padding:clamp(64px,9vw,132px) 0}
 section.hell{background:var(--bg2)}
 [hidden]{display:none!important}
 
@@ -81,7 +81,7 @@ section,header{scroll-margin-top:72px}
 .kopf .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(22px,4vw,56px);align-items:center;max-width:1284px}
 .ueber{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--leise);margin:0 0 10px}
 .logo{width:100%;max-width:460px;height:auto;display:block;margin:0 0 22px}
-.kopf h1{font-size:clamp(30px,2.8vw + 14px,52px);margin:0 0 14px}
+.kopf h1{font-size:clamp(28px,1.9vw + 15px,44px);margin:0 0 16px}
 .kopf p.unter{color:var(--leise);margin:0 0 22px}
 .knoepfe{display:flex;flex-wrap:wrap;gap:12px}
 .knopf{display:inline-flex;align-items:center;justify-content:center;min-height:48px;background:var(--pink);color:#fff;text-decoration:none;font:inherit;font-weight:700;padding:10px 24px;border-radius:999px;font-size:1.02em;border:0;cursor:pointer}
@@ -269,7 +269,7 @@ section,header{scroll-margin-top:72px}
 /* Mitmachen / Kontakt */
 .kontakt{background:radial-gradient(ellipse at 50% 30%,var(--bg3) 0%,var(--bg) 70%)}
 .kontakt .kopfzeile{text-align:center;max-width:760px;margin:0 auto 30px}
-.kontakt .hand{font-size:clamp(40px,4vw + 16px,64px);color:var(--gold);margin:0 0 6px}
+.kontakt .hand{font-size:clamp(30px,1.8vw + 18px,44px);line-height:1.1;color:var(--gold);margin:0 0 6px}
 .kontakt .formkasten{max-width:760px;margin:0 auto;background:var(--bg2);border-radius:14px;padding:clamp(18px,3vw,32px)}
 .kontakt .direkt{text-align:center;margin:26px 0 0}
 .tel{color:var(--text);text-decoration:none}
@@ -288,7 +288,9 @@ footer a{color:#522583}
 
 /* Übersichtlich: breite Abschnitte, große Kratzfotos */
 .wrap.breit{max-width:1240px}
-.lead{font-size:1.15em;color:#fff}
+.lead{font-size:1.06em;color:#fff;max-width:62ch}
+.seite .text p{max-width:56ch}
+.seite .text h2{margin-bottom:.6em}
 .schmal{max-width:760px}
 .pink{color:var(--pink)}
 .seite h2{hyphens:manual}
@@ -310,7 +312,8 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
 .haken{list-style:none;padding:0;margin:18px 0 0}
 .haken li{padding:6px 0 6px 32px;position:relative}
 .haken li::before{content:'✓';position:absolute;left:4px;top:4px;color:var(--mint);font-weight:800;font-size:1.15em}
-.wir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px);align-items:start;margin-top:30px}
+.wir{display:grid;max-width:560px;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.5vw,28px);align-items:start;margin:0}
+#wir .nachweis{grid-column:1/-1}
 .wir figure{margin:0}
 .wir img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}
 .wir figcaption{margin-top:10px;color:var(--leise)}.wir figcaption b{color:#fff}
@@ -475,15 +478,16 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
 </section>
 
 <section id="wir">
-  <div class="wrap breit">
+  <div class="wrap breit seite">
+   <div class="text">
     <h2>Wer steckt dahinter?</h2>
     <p class="lead schmal">Martin Renner und Patrick Bach vom Kreatief aus Neckarsulm. In jedem Ort steckt mehr drin, als man denkt – und das wollen wir freikratzen. Martin kümmert sich um Organisation, Technik und Abwicklung und ist euer erster Ansprechpartner. Patrick ist für Workshops, Bühne und Musik zuständig.</p>
+    </div>
     <div class="wir">
       <figure><img src="/aufgekratzt/bilder/bus_martin.jpg" alt="Martin Renner" loading="lazy"><figcaption><b>Martin Renner</b> · Projektleitung</figcaption></figure>
       <figure><img src="/aufgekratzt/bilder/bus_patrick.jpg" alt="Patrick Bach" loading="lazy"><figcaption><b>Patrick Bach</b> · Künstlerische Leitung</figcaption></figure>
-      <figure class="polaroid"><img src="/aufgekratzt/bilder/selfie.jpg" alt="Selfie von Patrick Bach und Martin Renner" loading="lazy" width="1126" height="1650"><figcaption>Patrick &amp; Martin <span>– bis bald bei euch!</span></figcaption></figure>
+      <p class="nachweis">Fotos im Bus: Ramona Maas</p>
     </div>
-    <p class="nachweis">Fotos im Bus: Ramona Maas</p>
   </div>
 </section>
 
@@ -838,7 +842,7 @@ function namenKaesten() {
     const ecken = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]
       .map(([x, y]) => [f.x + (x - f.x) * c - (y - f.y) * s, f.y + (x - f.x) * s + (y - f.y) * c]);
     const xs = ecken.map(e => e[0]), ys = ecken.map(e => e[1]);
-    return {x: Math.min(...xs) - 2, y: Math.min(...ys) - 2, width: Math.max(...xs) - Math.min(...xs) + 4, height: Math.max(...ys) - Math.min(...ys) + 4};
+    return {nr: +t.dataset.nr, x: Math.min(...xs) - 2, y: Math.min(...ys) - 2, width: Math.max(...xs) - Math.min(...xs) + 4, height: Math.max(...ys) - Math.min(...ys) + 4};
   });
 }
 
@@ -885,35 +889,43 @@ function FAHNEN(top, sc, schmal) {
   for (const t of kommende()) { const o = ortVon(t.ort); if (o && !gesehen.has(o.nr)) { gesehen.add(o.nr); liste.push({t, o}); } }
   if (!liste.length) return;
   const u = 1 / sc, INK = '#1d0f33', hP = 40 * u;
-  const hindernisse = [...NAMENKAESTEN.map(k => ({...k, w: schmal ? .01 : .25})), ...(KBOX ? [{...KBOX, w: 3}] : [])];
+  const hindernisse = [...NAMENKAESTEN.map(k => ({...k, w: schmal ? 1 : 25})), ...(KBOX ? [{...KBOX, w: 3}] : [])];
   const tuch = (x0, y0, w, h, dir) => { const X = d => x0 + dir * d;
     return `M${x0},${y0} C${X(w * .3)},${y0 - 6 * u} ${X(w * .62)},${y0 + 6 * u} ${X(w)},${y0 + u} L${X(w - Math.min(9 * u, w * .25))},${y0 + h / 2 + u} L${X(w)},${y0 + h + 2 * u} C${X(w * .62)},${y0 + h + 7 * u} ${X(w * .3)},${y0 + h - 5 * u} ${x0},${y0 + h} Z`; };
   const strich = (d, f) => `<path class="tuch" d="${d}" fill="${f}" stroke="${INK}" stroke-width="${1.7 * u}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${.9 * u}" stroke-opacity=".55" transform="translate(${.9 * u},${.7 * u})"/>`;
-  const stange = (x, y, h, klein) => `<ellipse cx="${x + u}" cy="${y + .5 * u}" rx="${(klein ? 3.5 : 6) * u}" ry="${(klein ? 1.3 : 2) * u}" fill="${INK}" opacity=".45"/><path d="M${x},${y} Q${x - 2 * u},${y - h / 2} ${x + 2.5 * u},${y - h}" fill="none" stroke="${INK}" stroke-width="${2.4 * u}" stroke-linecap="round"/><path d="M${x + .8 * u},${y - u} Q${x - .8 * u},${y - h / 2} ${x + 3.2 * u},${y - h + u}" fill="none" stroke="#fff" stroke-width="${u}" stroke-opacity=".55"/>`;
+  // Stange, oben um dx zur Seite geneigt (damit die Fahne einer Lücke ausweichen kann)
+  const stange = (x, y, h, klein, dx = 0) => `<ellipse cx="${x + u}" cy="${y + .5 * u}" rx="${(klein ? 3.5 : 6) * u}" ry="${(klein ? 1.3 : 2) * u}" fill="${INK}" opacity=".45"/><path d="M${x},${y} Q${x - 2 * u + dx * .45},${y - h / 2} ${x + 2.5 * u + dx},${y - h}" fill="none" stroke="${INK}" stroke-width="${2.4 * u}" stroke-linecap="round"/><path d="M${x + .8 * u},${y - u} Q${x - .8 * u + dx * .45},${y - h / 2} ${x + 3.2 * u + dx},${y - h + u}" fill="none" stroke="#fff" stroke-width="${u}" stroke-opacity=".55"/>`;
   const gross = schmal ? 1 : 4;   // Desktop: die nächsten vier mit Ort und Datum, Handy: der nächste; alle weiteren als kleine Wimpel
   const flaeche = r => hindernisse.reduce((s, q) => s + q.w * Math.max(0, Math.min(r.x + r.width, q.x + q.width) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + r.height, q.y + q.height) - Math.max(r.y, q.y)), 0)
     + (r.x < 0 || r.x + r.width > D.karte.w || r.y < 0 ? 1e9 : 0);
+  // Fußpunkte der Stange: im eigenen Gemeindegebiet, aber nicht auf dem eigenen Namen
+  const fuesse = o => { const k = NAMENKAESTEN.find(n => n.nr === o.nr), P = PFADE.get(o.nr), a = 4 * u;
+    if (!k) return [[o.x, o.y]];
+    const cx = k.x + k.width / 2, cy = k.y + k.height / 2;
+    const c = [[cx, k.y - a], [k.x + k.width * .25, k.y - a], [k.x + k.width * .75, k.y - a], [k.x - a, cy], [k.x + k.width + a, cy], [cx, k.y + k.height + a], [k.x - a, k.y - a], [k.x + k.width + a, k.y - a]];
+    const ok = c.filter(([x, y]) => mc.isPointInPath(P, x, y));
+    return ok.length ? ok : [[cx, k.y - a]]; };
   let s = '';
   for (const [i, {t, o}] of liste.entries()) {
     const d = datum(t.datum), label = `${esc(o.name)}, ${langDat(d)}${t.beispiel ? ' (Beispiel)' : ''} – Details und Anmeldung`;
     if (i < gross) {
       // zweizeilig: oben der Ort, darunter kleiner das Datum
-      const fs = 19 * u, fs2 = 15 * u, hF = 42 * u, bsp = t.beispiel ? 15 * u : 0;
+      const fs = 19 * u, fs2 = 15 * u, hF = 42 * u, bsp = t.beispiel ? 15 * u : 0;   // fs: Ort (unten), fs2: Datum (oben)
       const zeile1 = o.kurz || o.name, zeile2 = `${WT[d.getDay()].slice(0, 2)}., ${kurzDat(d)}`;
       ctxM.font = `700 ${fs}px Caveat, cursive`; const w1 = ctxM.measureText(zeile1).width;
       ctxM.font = `700 ${fs2}px Caveat, cursive`; const w2 = ctxM.measureText(zeile2).width;
       const w = Math.max(w1, w2, 60 * u) + 24 * u;
       let best = null;
-      for (const [dir, extra] of [[1, 0], [-1, 0], [1, 1], [-1, 1], [1, 2], [-1, 2], [1, 3], [-1, 3]]) {
-        const hS = hP + extra * (hF + 8 * u), fx = o.x + dir * 2.5 * u, fy = o.y - hS;
+      for (const [fi, [px, py]] of fuesse(o).entries()) for (const [dir, extra] of [[1, 0], [-1, 0], [1, 1], [-1, 1], [1, 2], [-1, 2], [1, 3], [-1, 3], [1, 4], [-1, 4], [1, 5], [-1, 5]]) for (const neig of [0, -1, 1, -2, 2, -3, 3]) {
+        const hS = hP + extra * (hF + 8 * u), dx = neig * 14 * u * (1 + extra * .5), fx = px + dx + dir * 2.5 * u, fy = py - hS;
         const r = {x: dir > 0 ? fx : fx - w, y: fy - 4 * u - bsp, width: w, height: hF + 9 * u + bsp};
-        const f = flaeche(r) + extra * 30 * u * u;
-        if (!best || f < best.f) best = {f, dir, hS, fx, fy, r};
-        if (f === 0) break;
+        // Stange als drei kurze Stücke entlang der Neigung
+        const st = [0, 1, 2].map(j => ({x: px + dx * (j + .5) / 3 - 2.5 * u, y: py - hS * (j + 1) / 3, width: 5 * u, height: hS / 3}));
+        const f = flaeche(r) + st.reduce((a, q) => a + flaeche(q), 0) + extra * 30 * u * u + Math.abs(neig) * 45 * u * u + fi * 8 * u * u;
+        if (!best || f < best.f) best = {f, dir, hS, fx, fy, r, px, py, st, dx};
       }
-      const {dir, hS, fx, fy, r} = best;
-      hindernisse.push({...r, w: 3});
-      // Schrift läuft auf der Mittellinie des Tuchs (Mittel aus Ober- und Unterkante) und folgt so der Welle
+      const {dir, hS, fx, fy, r, px, py, st, dx} = best;
+      hindernisse.push({...r, w: 3}, ...st.map(q => ({...q, w: 3})));
       // jede Zeile läuft auf einer Linie zwischen Ober- und Unterkante des Tuchs (k = Anteil der Höhe) und folgt so der Welle
       const X = q => fx + dir * q, oben = [0, -6 * u, 6 * u, u], unten = [hF, hF - 5 * u, hF + 7 * u, hF + 2 * u], xs = [0, .3, .62, 1];
       const linie = k => { const m = xs.map((q, i) => [X(w * q), fy + oben[i] * (1 - k) + unten[i] * k]); const lr = dir > 0 ? m : m.reverse();
@@ -921,15 +933,15 @@ function FAHNEN(top, sc, schmal) {
       const pid = `fl-${esc(t.id)}`, anteil = (w - 8 * u) / 2 / w, mitteProzent = ((dir > 0 ? anteil : 1 - anteil) * 100).toFixed(1);
       const satz = (id, k, gr, txt) => `<path id="${id}" d="${linie(k)}" fill="none"/><text text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="${gr}" fill="#fff"><textPath href="#${id}" startOffset="${mitteProzent}%">${esc(txt)}</textPath></text>`;
       s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`
-        + `<rect x="${r.x - 4 * u}" y="${r.y - 4 * u}" width="${w + 8 * u}" height="${r.height + hS + 8 * u}" fill="transparent"/>`
-        + stange(o.x, o.y, hS) + strich(tuch(fx, fy, w, hF, dir), '#e2007a')
-        + satz(pid + '-1', .5, fs, zeile1) + satz(pid + '-2', .86, fs2, zeile2).replace('fill="#fff"', 'fill="#ffd7ec"')
+        + `<rect x="${r.x - 4 * u}" y="${r.y - 4 * u}" width="${w + 8 * u}" height="${r.height + 8 * u}" fill="transparent"/>`
+        + stange(px, py, hS, false, dx) + strich(tuch(fx, fy, w, hF, dir), '#e2007a')
+        + satz(pid + '-1', .42, fs2, zeile2).replace('fill="#fff"', 'fill="#ffd7ec"') + satz(pid + '-2', .86, fs, zeile1)
         + (t.beispiel ? `<text x="${r.x + w / 2}" y="${fy - 5 * u}" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="${10 * u}" letter-spacing="${1.2 * u}" fill="#e8c46a" stroke="${INK}" stroke-width="${2.4 * u}" paint-order="stroke">BEISPIEL</text>` : '')
         + `</g>`;
     } else {
-      const h = 18 * u;
-      s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title><circle cx="${o.x + 6 * u}" cy="${o.y - h / 2}" r="${20 * u}" fill="transparent"/>`
-        + stange(o.x, o.y, h, true) + strich(`M${o.x + 2.5 * u},${o.y - h} C${o.x + 6 * u},${o.y - h - 2 * u} ${o.x + 9 * u},${o.y - h + 2 * u} ${o.x + 13 * u},${o.y - h + 3.5 * u} C${o.x + 9 * u},${o.y - h + 5 * u} ${o.x + 6 * u},${o.y - h + 7 * u} ${o.x + 2 * u},${o.y - h + 8 * u} Z`, '#e2007a') + `</g>`;
+      const h = 18 * u, [x, y] = fuesse(o)[0];
+      s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title><circle cx="${x + 6 * u}" cy="${y - h / 2}" r="${20 * u}" fill="transparent"/>`
+        + stange(x, y, h, true) + strich(`M${x + 2.5 * u},${y - h} C${x + 6 * u},${y - h - 2 * u} ${x + 9 * u},${y - h + 2 * u} ${x + 13 * u},${y - h + 3.5 * u} C${x + 9 * u},${y - h + 5 * u} ${x + 6 * u},${y - h + 7 * u} ${x + 2 * u},${y - h + 8 * u} Z`, '#e2007a') + `</g>`;
     }
   }
   top.insertAdjacentHTML('beforeend', `<g class="flags" role="group" aria-label="Termine auf der Karte">${s}</g>`);
