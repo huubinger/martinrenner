@@ -1527,6 +1527,14 @@ const akZeile = (v, max) => akText(v, max).replace(/\s+/g, ' ');
 const AK_MAIL_RE = /^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i;
 const AK_ZAHL = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
 const AK_ARTEN = ['Lied / Gesang', 'Band', 'Instrument', 'Chor oder Gruppe', 'Comedy', 'Poetry Slam / Text', 'Tanz', 'Theater', 'Zauberei / Akrobatik', 'etwas anderes'];
+// Open-Stage-Technikabfrage – muss mit OS_LISTEN in der Homepage-Vorlage übereinstimmen
+const AK_OS = {
+  dauer: ['bis 3 Minuten', '3–5 Minuten', '5–8 Minuten'],
+  mitbringen: ['Gitarre oder Bass mit Kabel', 'eigenes Keyboard oder E-Piano', 'akustisches Instrument (braucht ein Mikro)', 'Cajon oder kleines Schlagwerk'],
+  brauchen: ['Klavier oder E-Piano', 'Notenständer', 'Stuhl oder Hocker', 'Tisch'],
+  musik: ['keine – alles live', 'Playback vom Handy oder Laptop', 'Playback schicke ich vorher per Mail'],
+  platz: ['wenig – ein Platz am Mikro', 'mittel – kleine Gruppe oder Band', 'viel – Tanz, Theater oder Akrobatik'],
+};
 function akBelegung(liste) {   // Personen je Termin und Workshop
   const b = {};
   for (const a of liste) if (a.art === 'workshop' && a.termin?.id && a.workshop?.id) {
@@ -1599,10 +1607,23 @@ app.post('/aufgekratzt/api/anmeldung', async (req, res) => {
       if (!AK_ARTEN.includes(actArt)) return fehler('Bitte wähle die Art deines Auftritts.');
       if (!beschreibung) return fehler('Bitte beschreib kurz, was du zeigen möchtest.');
       if (!(personen >= 1 && personen <= 30)) return fehler('Bitte gib an, wie viele Personen auf der Bühne stehen.');
-      Object.assign(eintrag, { act_art: actArt, beschreibung, technik: akText(b.technik, 1000), personen });
+      // Technik-Abfrage: nur Werte aus den festen Listen übernehmen
+      const eins = (wert, liste) => (liste.includes(String(wert || '')) ? String(wert) : '');
+      const mehrere = (wert, liste) => [].concat(wert || []).map(String).filter((x, i, a) => liste.includes(x) && a.indexOf(x) === i);
+      const dauer = eins(b.dauer, AK_OS.dauer), musik = eins(b.musik, AK_OS.musik), platz = eins(b.platz, AK_OS.platz);
+      if (!dauer) return fehler('Bitte gib an, wie lange dein Auftritt etwa dauert.');
+      if (!musik) return fehler('Bitte gib an, ob du Musik zum Abspielen brauchst.');
+      if (!platz) return fehler('Bitte gib an, wie viel Platz du auf der Bühne brauchst.');
+      const mikros = Math.max(0, Math.min(10, parseInt(b.mikros, 10) || 0));
+      const technik = { mikros, mitbringen: mehrere(b.mitbringen, AK_OS.mitbringen), brauchen: mehrere(b.brauchen, AK_OS.brauchen), musik, platz, sonstiges: akText(b.technik, 1000) };
+      const nennen = b.nennen === true || b.nennen === 'true' || b.nennen === 'on';
+      Object.assign(eintrag, { act_art: actArt, beschreibung, dauer, personen, technik, nennen });
       betreff = `Aufgekratzt: Open Stage ${terminText} – ${actArt} (${name})`;
-      zeilen = [`Neue Open-Stage-Anmeldung über aufgekratzt.com`, '', `Termin: ${terminText}`, `Name/Act: ${name}`, `Art: ${actArt}`,
-        `Personen auf der Bühne: ${personen}`, `E-Mail: ${email}`, `Telefon: ${telefon || '–'}`, '', 'Beschreibung:', beschreibung, '', 'Technik:', eintrag.technik || '–'];
+      zeilen = [`Neue Open-Stage-Anmeldung über aufgekratzt.com`, '', `Termin: ${terminText}`, `Name/Act: ${name}`, `Art: ${actArt}`, `Dauer: ${dauer}`,
+        `Personen auf der Bühne: ${personen}`, `E-Mail: ${email}`, `Telefon: ${telefon || '–'}`, '', 'Beschreibung:', beschreibung, '',
+        'TECHNIK & BÜHNE', `Gesangs-/Sprechmikros: ${mikros}`, `Bringt mit / anschließen: ${technik.mitbringen.join(', ') || '–'}`,
+        `Braucht von uns: ${technik.brauchen.join(', ') || '–'}`, `Musik/Zuspieler: ${musik}`, `Bühnenplatz: ${platz}`, '', 'Sonstige Anforderungen:', technik.sonstiges || '–',
+        '', `Name im Rückblick nennen: ${nennen ? 'ja' : 'nein'}`];
     }
   }
   try {

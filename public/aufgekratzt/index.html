@@ -332,6 +332,20 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
 .monat:hover{border-color:var(--gold);background:rgb(232 196 106/.08)}
 .monat.fest{border-style:solid;border-color:var(--gold)}
 .offen-titel{margin:28px 0 12px;font-weight:700;color:var(--leise)}
+
+/* Open-Stage-Formular: Abschnitte und Auswahl-Chips */
+.formular fieldset{border:0;border-top:1px solid rgb(180 142 230/.3);margin:6px 0 0;padding:14px 0 0;display:grid;gap:14px;min-width:0}
+.formular legend{font-weight:800;color:var(--mint);text-transform:uppercase;letter-spacing:.1em;font-size:.85em;padding:0 10px 0 0}
+.formular .frage{display:grid;gap:8px;font-weight:600;font-size:.95em}
+.formular .frage small{font-weight:400;color:var(--leise)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.formular .chip{display:inline-flex;gap:0;cursor:pointer;font-weight:500}
+.formular .chip input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.chip span{display:inline-flex;align-items:center;min-height:42px;padding:6px 14px;border:1px solid #6a4f93;border-radius:999px;background:var(--bg);font-size:.95em;line-height:1.2}
+.chip input:checked + span{background:var(--mint);border-color:var(--mint);color:#1d0f33;font-weight:700}
+.chip input[type=checkbox]:checked + span::before{content:'✓ '}
+.chip input:focus-visible + span{outline:2px solid var(--gold);outline-offset:2px}
+.formular input.kurz{max-width:120px}
 </style>
 </head>
 <body>
@@ -1048,6 +1062,14 @@ function zeigeFormular(t, art) {
 }
 
 /* ================= Formulare ================= */
+// Open-Stage-Technikabfrage – muss mit AK_OS in server.js übereinstimmen
+const OS = {
+  dauer: ['bis 3 Minuten', '3–5 Minuten', '5–8 Minuten'],
+  mitbringen: ['Gitarre oder Bass mit Kabel', 'eigenes Keyboard oder E-Piano', 'akustisches Instrument (braucht ein Mikro)', 'Cajon oder kleines Schlagwerk'],
+  brauchen: ['Klavier oder E-Piano', 'Notenständer', 'Stuhl oder Hocker', 'Tisch'],
+  musik: ['keine – alles live', 'Playback vom Handy oder Laptop', 'Playback schicke ich vorher per Mail'],
+  platz: ['wenig – ein Platz am Mikro', 'mittel – kleine Gruppe oder Band', 'viel – Tanz, Theater oder Akrobatik'],
+};
 const ARTEN = ['Lied / Gesang', 'Band', 'Instrument', 'Chor oder Gruppe', 'Comedy', 'Poetry Slam / Text', 'Tanz', 'Theater', 'Zauberei / Akrobatik', 'etwas anderes'];
 const feld = (name, label, {typ = 'text', pflicht = false, extra = '', hilfe = ''} = {}) =>
   `<label><span>${label}${pflicht ? ' <span class="pflicht">*</span>' : ' <small>(freiwillig)</small>'}</span>${hilfe ? `<small>${hilfe}</small>` : ''}<input name="${name}" type="${typ}" ${pflicht ? 'required' : ''} ${extra}></label>`;
@@ -1072,10 +1094,26 @@ function baueFormular(ziel, art, t) {
         <div class="zeile2">${feld('email', 'E-Mail', {typ: 'email', pflicht: true, extra: 'autocomplete="email" maxlength="150"'})}${feld('telefon', 'Telefon', {typ: 'tel', extra: 'autocomplete="tel" maxlength="40"'})}</div>
         ${text('anmerkung', 'Anmerkung', {extra: 'maxlength="2000" placeholder="z. B. Vorkenntnisse, Namen der weiteren Personen"'})}`;
     } else {
-      html += `<div class="zeile2">${feld('name', 'Dein Name oder Name des Acts', {pflicht: true, extra: 'autocomplete="name" maxlength="100"'})}<label><span>Art des Auftritts <span class="pflicht">*</span></span><select name="act_art" required><option value="">bitte wählen</option>${ARTEN.map(a => `<option>${esc(a)}</option>`).join('')}</select></label></div>
-        <div class="zeile2">${feld('email', 'E-Mail', {typ: 'email', pflicht: true, extra: 'autocomplete="email" maxlength="150"'})}${feld('telefon', 'Telefon', {typ: 'tel', extra: 'autocomplete="tel" maxlength="40"'})}</div>
-        ${text('beschreibung', 'Was zeigst du? (kurz)', {pflicht: true, extra: 'maxlength="2000" placeholder="z. B. eigener Song mit Gitarre, etwa vier Minuten"'})}
-        <div class="zeile2">${feld('technik', 'Was brauchst du an Technik?', {extra: 'maxlength="1000" placeholder="z. B. zwei Mikros, Klavier, Klinke für Gitarre"'})}${feld('personen', 'Wie viele Personen stehen auf der Bühne?', {typ: 'number', pflicht: true, extra: 'min="1" max="30" value="1" inputmode="numeric"'})}</div>`;
+      const wahl = (name, liste, typ) => `<div class="chips">${liste.map(x => `<label class="chip"><input type="${typ}" name="${name}" value="${esc(x)}" ${typ === 'radio' ? 'required' : ''}><span>${esc(x)}</span></label>`).join('')}</div>`;
+      html += `<fieldset><legend>Dein Auftritt</legend>
+        <div class="zeile2">${feld('name', 'Dein Name oder Name des Acts', {pflicht: true, extra: 'autocomplete="name" maxlength="100"'})}<label><span>Art des Auftritts <span class="pflicht">*</span></span><select name="act_art" required><option value="">bitte wählen</option>${ARTEN.map(a => `<option>${esc(a)}</option>`).join('')}</select></label></div>
+        ${text('beschreibung', 'Was zeigst du? (kurz)', {pflicht: true, extra: 'maxlength="2000" placeholder="z. B. eigener Song mit Gitarre und Gesang"'})}
+        <div class="frage"><span>Wie lange etwa? <span class="pflicht">*</span></span>${wahl('dauer', OS.dauer, 'radio')}</div>
+        ${feld('personen', 'Wie viele Personen stehen auf der Bühne?', {typ: 'number', pflicht: true, extra: 'min="1" max="30" value="1" inputmode="numeric" class="kurz"'})}
+      </fieldset>
+      <fieldset><legend>Technik &amp; Bühne</legend>
+        <p class="hinweis">Damit wir Ton und Bühne passend vorbereiten. Wenn etwas nicht geht, melden wir uns vorher.</p>
+        ${feld('mikros', 'Wie viele Mikrofone für Gesang oder Sprache?', {typ: 'number', pflicht: true, extra: 'min="0" max="10" value="1" inputmode="numeric" class="kurz"', hilfe: 'eins pro Person, die singt oder spricht – 0, wenn keins'})}
+        <div class="frage"><span>Was bringst du mit, das angeschlossen werden soll? <small>(freiwillig)</small></span>${wahl('mitbringen', OS.mitbringen, 'checkbox')}</div>
+        <div class="frage"><span>Was brauchst du von uns? <small>(freiwillig)</small></span>${wahl('brauchen', OS.brauchen, 'checkbox')}</div>
+        <div class="frage"><span>Musik zum Abspielen (Playback)? <span class="pflicht">*</span></span>${wahl('musik', OS.musik, 'radio')}</div>
+        <div class="frage"><span>Wie viel Platz brauchst du auf der Bühne? <span class="pflicht">*</span></span>${wahl('platz', OS.platz, 'radio')}</div>
+        ${text('technik', 'Sonstige Wünsche oder Anforderungen', {extra: 'maxlength="1000" placeholder="z. B. Licht abgedunkelt, Steckdose am Bühnenrand, Rampe oder ebenerdiger Zugang"'})}
+      </fieldset>
+      <fieldset><legend>Kontakt</legend>
+        <div class="zeile2">${feld('email', 'E-Mail', {typ: 'email', pflicht: true, extra: 'autocomplete="email" maxlength="150"'})}${feld('telefon', 'Telefon', {typ: 'tel', extra: 'autocomplete="tel" maxlength="40"', hilfe: 'für kurze Rückfragen zur Technik'})}</div>
+        <label class="cb"><input type="checkbox" name="nennen"><span>Mein Name bzw. der Name meines Acts darf im Rückblick auf dieser Seite genannt werden. <small>(freiwillig)</small></span></label>
+      </fieldset>`;
     }
   }
   html += `<p class="hinweis">Unter 18? Dann bitte nur mit Einverständnis deiner Eltern.</p>
@@ -1096,8 +1134,9 @@ function baueFormular(ziel, art, t) {
   f.onsubmit = async e => {
     e.preventDefault(); fehler.hidden = true;
     if (t?.beispiel) return;
-    if (!f.checkValidity()) { const x = f.querySelector(':invalid'); fehler.textContent = x?.type === 'checkbox' ? 'Bitte bestätige noch, dass du die Datenschutzerklärung gelesen hast.' : 'Bitte fülle alle Pflichtfelder (*) richtig aus.'; fehler.hidden = false; x?.focus(); return; }
-    const daten = Object.fromEntries(new FormData(f)); daten.datenschutz = f.datenschutz.checked; daten.art = art;
+    if (!f.checkValidity()) { const x = f.querySelector(':invalid'); fehler.textContent = x?.type === 'checkbox' ? 'Bitte bestätige noch, dass du die Datenschutzerklärung gelesen hast.' : x?.type === 'radio' ? 'Bitte wähle bei jeder Frage mit * eine Antwort aus.' : 'Bitte fülle alle Pflichtfelder (*) richtig aus.'; fehler.hidden = false; x?.focus(); return; }
+    const fd = new FormData(f), daten = Object.fromEntries(fd); daten.datenschutz = f.datenschutz.checked; daten.art = art;
+    if (art === 'openstage') { daten.mitbringen = fd.getAll('mitbringen'); daten.brauchen = fd.getAll('brauchen'); daten.nennen = !!f.nennen?.checked; }
     if (t) daten.termin = t.id;
     const knopf = f.querySelector('[type=submit]'); knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
     try {
