@@ -1519,6 +1519,17 @@ function aufgekratztAufraeumen() {
 }
 setTimeout(aufgekratztAufraeumen, 30 * 1000).unref();
 setInterval(aufgekratztAufraeumen, 24 * 60 * 60 * 1000).unref();
+// Eigener Mailzugang für Aufgekratzt (Vereinspostfach), damit die übrigen Tools ihren Versand behalten.
+// Ohne AUFGEKRATZT_SMTP_* wird der allgemeine Versand (SMTP_*) genutzt, falls vorhanden.
+let akMailer;
+function aufgekratztMailer() {
+  if (akMailer !== undefined) return akMailer;
+  const e = process.env;
+  akMailer = e.AUFGEKRATZT_SMTP_HOST && e.AUFGEKRATZT_SMTP_USER && e.AUFGEKRATZT_SMTP_PASS
+    ? nodemailer.createTransport({ host: e.AUFGEKRATZT_SMTP_HOST, port: parseInt(e.AUFGEKRATZT_SMTP_PORT || '587', 10), secure: (e.AUFGEKRATZT_SMTP_PORT || '587') === '465', auth: { user: e.AUFGEKRATZT_SMTP_USER, pass: e.AUFGEKRATZT_SMTP_PASS } })
+    : getMailTransporter();
+  return akMailer;
+}
 function ladeAufgekratztTermine() {
   try { return (JSON.parse(fs.readFileSync(AUFGEKRATZT_TERMINE_FILE, 'utf8')).termine || []).filter((t) => t && t.id && !t.beispiel); } catch { return []; }
 }
@@ -1633,12 +1644,12 @@ app.post('/aufgekratzt/api/anmeldung', async (req, res) => {
     console.error('Aufgekratzt: Anmeldung nicht gespeichert:', e.message);
     return res.status(500).json({ ok: false, error: 'Das hat leider nicht geklappt. Bitte schreib uns an info@kreatief-neckarsulm.de.' });
   }
-  const transporter = getMailTransporter();
+  const transporter = aufgekratztMailer();
   if (!transporter) {
     console.log(`Aufgekratzt: Anmeldung ${eintrag.id} (${art}) gespeichert – Mailversand nicht konfiguriert, keine Mail gesendet.`);
   } else {
     transporter.sendMail({
-      from: process.env.MAIL_FROM || process.env.SMTP_USER,
+      from: process.env.AUFGEKRATZT_MAIL_FROM || process.env.AUFGEKRATZT_SMTP_USER || process.env.MAIL_FROM || process.env.SMTP_USER,
       // an beide: Vereinspostfach (AUFGEKRATZT_MAIL_TO) und Projektleitung (CONTACT_TO bzw. Einstellungen)
       to: [...new Set([process.env.AUFGEKRATZT_MAIL_TO || 'info@kreatief-neckarsulm.de', process.env.CONTACT_TO || loadSettings().email].filter(Boolean))].join(', '),
       replyTo: email, subject: betreff, text: zeilen.join('\n'),
