@@ -992,7 +992,7 @@ function FAHNEN(top, sc, schmal) {
   const u = 1 / sc, INK = '#1d0f33', hP = 40 * u;
   if (STIL !== 'fahne') return TOURMARKEN(top, u, liste);
   const EMBLEM = new URLSearchParams(location.search).get('emblem') || 'stange';
-  const KLEIN = new URLSearchParams(location.search).get('klein') || 'wimpel';
+  const KLEIN = new URLSearchParams(location.search).get('klein') || 'monat';
   const MARKE = new URLSearchParams(location.search).get('marke') || 'wimpel';   // Ortsmarke ohne Fahne: wimpel | punkt | kratzer
   // Ortsmarke: kleiner Wimpel (alt), Kratzpunkt oder Kratzspur; liefert SVG und den Punkt, an dem eine Linie/Beschriftung ansetzt
   const marke = (x, y) => {
@@ -1103,7 +1103,7 @@ function FAHNEN(top, sc, schmal) {
           + `</g></g>`;
         continue;
       }
-      hindernisse.push({...r, w: 3}, ...st.map(q => ({...q, w: 3})));
+      hindernisse.push({...r, w: 60}, ...st.map(q => ({...q, w: 3})));
       // jede Zeile läuft auf einer Linie zwischen Ober- und Unterkante des Tuchs (k = Anteil der Höhe) und folgt so der Welle
       const X = q => fx + dir * q, oben = [0, -6 * u, 6 * u, u], unten = [hF, hF - 5 * u, hF + 7 * u, hF + 2 * u], xs = [0, .3, .62, 1];
       const linie = k => { const m = xs.map((q, i) => [X(w * q), fy + oben[i] * (1 - k) + unten[i] * k]); const lr = dir > 0 ? m : m.reverse();
@@ -1111,7 +1111,7 @@ function FAHNEN(top, sc, schmal) {
       const pid = `fl-${esc(t.id)}`, anteil = (w - 8 * u) / 2 / w, mitteProzent = ((dir > 0 ? anteil : 1 - anteil) * 100).toFixed(1);
       const satz = (id, k, gr, txt, gew = 700) => `<path id="${id}" d="${linie(k)}" fill="none"/><text text-anchor="middle" font-family="Caveat, cursive" font-weight="${gew}" font-size="${gr}" fill="#fff"><textPath href="#${id}" startOffset="${mitteProzent}%">${esc(txt)}</textPath></text>`;
       s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`
-        + stange(px, py, hS, false, dx, dir) + `<g transform="rotate(${grad} ${fx} ${fy})">`
+        + `<g mask="url(#stangenluecke)">${stange(px, py, hS, false, dx, dir)}</g>` + `<g transform="rotate(${grad} ${fx} ${fy})">`
         + `<rect x="${r0.x - 4 * u}" y="${r0.y - 4 * u}" width="${w + 8 * u}" height="${r0.height + 8 * u}" fill="transparent"/>`
         + strich(tuch(fx, fy, w, hF, dir), '#e2007a')
         + satz(pid + '-1', .42, fs2, zeile2).replace('fill="#fff"', 'fill="#ffd7ec"') + satz(pid + '-2', .86, fs, zeile1, 400)
@@ -1134,12 +1134,12 @@ function FAHNEN(top, sc, schmal) {
         const h = 26 * u, fsK = 13 * u, txt = MK[d.getMonth()];
         ctxM.font = `700 ${fsK}px Caveat, cursive`; const wK = ctxM.measureText(txt).width + 16 * u, hK = 19 * u;
         let wa = null;
-        for (const [fi, [x, y]] of fuesse(o).entries()) for (const dr of [1, -1]) for (const hh of [h, h + 12 * u, h + 24 * u]) {
+        for (const [fi, [x, y]] of fuesse(o).entries()) for (const dr of [1, -1]) for (const hh of [h * .6, h * .8, h, h + 12 * u, h + 24 * u, h + 40 * u]) {
           const fx = x + dr * 2.5 * u, fy = y - hh, rr = {x: dr > 0 ? fx : fx - wK, y: fy - 3 * u, width: wK, height: hK + 6 * u};
           const f = flaeche(rr) + fi * 8 * u * u + (hh - h) * u * 2;
           if (!wa || f < wa.f) wa = {f, x, y, dr, hh, fx, fy, rr};
         }
-        const {x, y, dr, hh, fx, fy, rr} = wa; hindernisse.push({...rr, w: 3});
+        const {x, y, dr, hh, fx, fy, rr} = wa; hindernisse.push({...rr, w: 60});
         s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title><rect x="${rr.x - 6 * u}" y="${rr.y - 4 * u}" width="${wK + 12 * u}" height="${hh + 8 * u}" fill="transparent"/>`
           + stange(x, y, hh, true, 0, dr) + strich(tuch(fx, fy, wK, hK, dr), '#e2007a')
           + `<text x="${fx + dr * (wK - 5 * u) / 2}" y="${fy + hK * .68}" text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="${fsK}" fill="#fff">${esc(txt)}</text></g>`;
@@ -1150,7 +1150,11 @@ function FAHNEN(top, sc, schmal) {
         + stange(x, y, h, true) + strich(`M${x + 2.5 * u},${y - h} C${x + 6 * u},${y - h - 2 * u} ${x + 9 * u},${y - h + 2 * u} ${x + 13 * u},${y - h + 3.5 * u} C${x + 9 * u},${y - h + 5 * u} ${x + 6 * u},${y - h + 7 * u} ${x + 2 * u},${y - h + 8 * u} Z`, '#e2007a') + `</g>`;
     }
   }
-  top.insertAdjacentHTML('beforeend', `<g class="flags" role="group" aria-label="Termine auf der Karte">${s}</g>`);
+  // Stangen dort unterbrechen, wo sie über einen anderen Ortsnamen laufen
+  const vb = top.viewBox.baseVal, rand = 2.5 * u;
+  const luecken = NAMENKAESTEN.map(k => `<rect x="${k.x + 3 * u}" y="${k.y - rand}" width="${Math.max(0, k.width - 6 * u)}" height="${k.height + 2 * rand}" rx="${2 * u}" fill="#000"/>`).join('');   // seitlich knapp an der Schrift, oben/unten etwas Luft
+  const maske = `<defs><mask id="stangenluecke" maskUnits="userSpaceOnUse" x="${vb.x}" y="${vb.y}" width="${vb.width}" height="${vb.height}"><rect x="${vb.x}" y="${vb.y}" width="${vb.width}" height="${vb.height}" fill="#fff"/>${luecken}</mask></defs>`;
+  top.insertAdjacentHTML('beforeend', `<g class="flags" role="group" aria-label="Termine auf der Karte">${maske}${s}</g>`);
   top.querySelectorAll('.fl').forEach(g => {
     const t = TERMINE.find(t => t.id === g.dataset.id);
     g.onclick = () => zeigeTermin(t);
