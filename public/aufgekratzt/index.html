@@ -246,7 +246,7 @@ section,header{scroll-margin-top:72px}
 .wolke .a{font-size:1.5em;color:#fff}.wolke .b{font-family:Caveat,cursive;font-size:1.7em;color:var(--mint)}
 .wolke .c{text-transform:uppercase;letter-spacing:.08em;font-size:.95em;color:var(--lila)}.wolke .d{font-size:1.25em;color:var(--gold)}
 .wolke .e{font-family:Caveat,cursive;font-size:1.8em;color:var(--pink)}
-.zettel{background:#f6f0e2;color:#2c1850;border-radius:4px;padding:18px 22px 14px;transform:rotate(-1.2deg);box-shadow:0 10px 30px rgb(0 0 0/.35);max-width:470px;margin:14px 0 18px}
+.zettel{background:#f6f0e2;color:#2c1850;border-radius:4px;padding:18px 22px 14px;transform:rotate(-1.2deg);box-shadow:0 10px 30px rgb(0 0 0/.35);max-width:min(470px,calc(100% - 10px));margin:14px auto 18px 5px}
 .zettel .titel{font-family:Caveat,cursive;font-size:2em;font-weight:700;margin:0 0 4px;color:var(--pink)}
 .zettel ul{list-style:none;margin:0;padding:0;columns:2;column-gap:20px;font-family:Caveat,cursive;font-size:1.45em;line-height:1.5}
 .zettel li{break-inside:avoid;white-space:nowrap}
@@ -299,7 +299,8 @@ footer a{color:#522583}
 .seite{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center}
 .seite.links{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
 @media (max-width:860px){.seite,.seite.links{grid-template-columns:minmax(0,1fr)}.seite.links .fotofeld{order:2}}
-.fotofeld{position:relative;margin:0;aspect-ratio:4/3;min-height:260px}
+.fotofeld{position:relative;margin:0;aspect-ratio:4/3;min-height:260px;max-width:100%}
+@media (max-width:860px){.fotofeld{min-height:0;width:100%}}
 .fotofeld.band{aspect-ratio:21/9;margin:34px 0 44px}
 @media (max-width:860px){.fotofeld.band{aspect-ratio:4/3}}
 .fotofeld canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -308,6 +309,7 @@ ol.ablauf{list-style:none;counter-reset:n;padding:0;margin:24px 0;display:grid;g
 ol.ablauf li{counter-increment:n;background:var(--bg);border-radius:10px;padding:14px 16px 14px 56px;position:relative}
 section:not(.hell) ol.ablauf li{background:var(--bg2)}
 ol.ablauf li::before{content:counter(n);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--lila);color:#1d0f33;font-weight:800;display:grid;place-items:center}
+@media (max-width:420px){ol.ablauf{grid-template-columns:minmax(0,1fr);gap:8px}ol.ablauf li{padding:12px 14px 12px 54px}ol.ablauf li span{display:inline}ol.ablauf li b{display:inline;margin-right:.3em}}
 ol.ablauf li:last-child::before{background:var(--pink);color:#fff}
 ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font-size:.95em}
 #mitmachen h3,#foerderung h3{font-size:1.5em;margin:0 0 8px}
