@@ -1012,8 +1012,13 @@ function FAHNEN(top, sc, schmal) {
   const strich = (d, f) => `<path class="tuch" d="${d}" fill="${f}" stroke="${INK}" stroke-width="${1.7 * u}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${.9 * u}" stroke-opacity=".55" transform="translate(${.9 * u},${.7 * u})"/>`;
   // Stange, oben um dx zur Seite geneigt (damit die Fahne einer Lücke ausweichen kann)
   // Stange: oben genau am Ansatz der Fahne (dir = Richtung, in die die Fahne weht), mit hellem Rand, damit sie auch auf dunklem Grund sichtbar ist
-  const stange = (x, y, h, klein, dx = 0, dir = 1) => { const tx = x + dir * 2.5 * u + dx, ty = y - h - (klein ? 1 : 3) * u, d = `M${x},${y} Q${x - dir * 2 * u + dx * .45},${y - h / 2} ${tx},${ty}`;
-    return `<ellipse cx="${x + u}" cy="${y + .5 * u}" rx="${(klein ? 3.5 : 6) * u}" ry="${(klein ? 1.3 : 2) * u}" fill="${INK}" opacity=".45"/>`
+  // Teller: deutlich sichtbare Standfläche der Fahne in der Gemeinde (pink, mit Schatten und Glanzrand)
+  const teller = (x, y, klein) => { const rx = (klein ? 10 : 14) * u, ry = rx * .38;
+    return `<ellipse cx="${x + 1.2 * u}" cy="${y + 1.8 * u}" rx="${rx}" ry="${ry}" fill="${INK}" opacity=".4"/>`
+      + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#e2007a" stroke="${INK}" stroke-width="${1.5 * u}"/>`
+      + `<ellipse cx="${x}" cy="${y - .5 * u}" rx="${rx - 2.6 * u}" ry="${ry - 1.3 * u}" fill="none" stroke="#ffd7ec" stroke-opacity=".75" stroke-width="${u}"/>`; };
+  const stange = (x, y, h, klein, dx = 0, dir = 1, ohneTeller = false) => { const tx = x + dir * 2.5 * u + dx, ty = y - h - (klein ? 1 : 3) * u, d = `M${x},${y} Q${x - dir * 2 * u + dx * .45},${y - h / 2} ${tx},${ty}`;
+    return (ohneTeller ? '' : teller(x, y, klein))
       + `<path d="${d}" fill="none" stroke="#fbf3df" stroke-opacity=".9" stroke-width="${4.6 * u}" stroke-linecap="round"/>`
       + `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${2.4 * u}" stroke-linecap="round"/>`
       + `<path d="M${x + .8 * u},${y - u} Q${x - dir * .8 * u + dx * .45},${y - h / 2} ${tx + .7 * u},${ty + u}" fill="none" stroke="#fff" stroke-width="${u}" stroke-opacity=".55"/>`; };
@@ -1021,7 +1026,7 @@ function FAHNEN(top, sc, schmal) {
   const flaeche = r => hindernisse.reduce((s, q) => s + q.w * Math.max(0, Math.min(r.x + r.width, q.x + q.width) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + r.height, q.y + q.height) - Math.max(r.y, q.y)), 0)
     + (r.x < 0 || r.x + r.width > D.karte.w || r.y < 0 ? 1e9 : 0);
   // Fußpunkte der Stange: im eigenen Gemeindegebiet, aber nicht auf dem eigenen Namen
-  const fuesse = o => { const k = NAMENKAESTEN.find(n => n.nr === o.nr), P = PFADE.get(o.nr), a = 4 * u;
+  const fuesse = o => { const k = NAMENKAESTEN.find(n => n.nr === o.nr), P = PFADE.get(o.nr), a = 7 * u;
     if (!k) return [[o.x, o.y]];
     const cx = k.x + k.width / 2, cy = k.y + k.height / 2;
     const c = [[cx, k.y - a], [k.x + k.width * .25, k.y - a], [k.x + k.width * .75, k.y - a], [k.x - a, cy], [k.x + k.width + a, cy], [cx, k.y + k.height + a], [k.x - a, k.y - a], [k.x + k.width + a, k.y - a]];
@@ -1111,7 +1116,7 @@ function FAHNEN(top, sc, schmal) {
       const pid = `fl-${esc(t.id)}`, anteil = (w - 8 * u) / 2 / w, mitteProzent = ((dir > 0 ? anteil : 1 - anteil) * 100).toFixed(1);
       const satz = (id, k, gr, txt, gew = 700) => `<path id="${id}" d="${linie(k)}" fill="none"/><text text-anchor="middle" font-family="Caveat, cursive" font-weight="${gew}" font-size="${gr}" fill="#fff"><textPath href="#${id}" startOffset="${mitteProzent}%">${esc(txt)}</textPath></text>`;
       s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`
-        + `<g mask="url(#stangenluecke)">${stange(px, py, hS, false, dx, dir)}</g>` + `<g transform="rotate(${grad} ${fx} ${fy})">`
+        + teller(px, py, false) + `<g mask="url(#stangenluecke)">${stange(px, py, hS, false, dx, dir, true)}</g>` + `<g transform="rotate(${grad} ${fx} ${fy})">`
         + `<rect x="${r0.x - 4 * u}" y="${r0.y - 4 * u}" width="${w + 8 * u}" height="${r0.height + 8 * u}" fill="transparent"/>`
         + strich(tuch(fx, fy, w, hF, dir), '#e2007a')
         + satz(pid + '-1', .42, fs2, zeile2).replace('fill="#fff"', 'fill="#ffd7ec"') + satz(pid + '-2', .86, fs, zeile1, 400)
