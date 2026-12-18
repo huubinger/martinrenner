@@ -933,6 +933,21 @@ function FAHNEN(top, sc, schmal) {
   for (const t of kommende()) { const o = ortVon(t.ort); if (o && !gesehen.has(o.nr)) { gesehen.add(o.nr); liste.push({t, o}); } }
   if (!liste.length) return;
   const u = 1 / sc, INK = '#1d0f33', hP = 40 * u;
+  const EMBLEM = new URLSearchParams(location.search).get('emblem') || 'stange';
+  const KLEIN = new URLSearchParams(location.search).get('klein') || 'wimpel';
+  const MARKE = new URLSearchParams(location.search).get('marke') || 'wimpel';   // Ortsmarke ohne Fahne: wimpel | punkt | kratzer
+  // Ortsmarke: kleiner Wimpel (alt), Kratzpunkt oder Kratzspur; liefert SVG und den Punkt, an dem eine Linie/Beschriftung ansetzt
+  const marke = (x, y) => {
+    if (MARKE === 'punkt') return {svg: `<ellipse cx="${x + u}" cy="${y + 1.5 * u}" rx="${6 * u}" ry="${2 * u}" fill="${INK}" opacity=".35"/><circle cx="${x}" cy="${y - 3 * u}" r="${7.5 * u}" fill="#fbf3df"/><circle cx="${x}" cy="${y - 3 * u}" r="${5.5 * u}" fill="#e2007a" stroke="${INK}" stroke-width="${1.4 * u}"/><circle cx="${x - 1.6 * u}" cy="${y - 4.6 * u}" r="${1.5 * u}" fill="#fff" opacity=".7"/>`, ax: x, ay: y - 3 * u, r: 8 * u};
+    if (MARKE === 'kratzer') { let k = '';
+      for (const [o1, l] of [[-4, 9], [0, 11], [4, 8]]) { const x0 = x + o1 * u - 3 * u, y0 = y + 2 * u, x1 = x0 + 6 * u, y1 = y0 - l * u;
+        k += `<path d="M${x0},${y0} L${x1},${y1}" stroke="#fbf3df" stroke-width="${5.2 * u}" stroke-linecap="round"/>`; }
+      for (const [o1, l] of [[-4, 9], [0, 11], [4, 8]]) { const x0 = x + o1 * u - 3 * u, y0 = y + 2 * u, x1 = x0 + 6 * u, y1 = y0 - l * u;
+        k += `<path d="M${x0},${y0} L${x1},${y1}" stroke="#e2007a" stroke-width="${2.8 * u}" stroke-linecap="round"/>`; }
+      return {svg: k, ax: x, ay: y - 5 * u, r: 9 * u}; }
+    const h = 18 * u;
+    return {svg: stange(x, y, h, true) + strich(`M${x + 2.5 * u},${y - h} C${x + 6 * u},${y - h - 2 * u} ${x + 9 * u},${y - h + 2 * u} ${x + 13 * u},${y - h + 3.5 * u} C${x + 9 * u},${y - h + 5 * u} ${x + 6 * u},${y - h + 7 * u} ${x + 2 * u},${y - h + 8 * u} Z`, '#e2007a'), ax: x + 2.5 * u, ay: y - h, r: 10 * u};
+  };   // spätere Termine: wimpel | monat   // Ersatzform bei Engstellen: schild | banner | stange (alte lange Stange)
   const hindernisse = [...NAMENKAESTEN.map(k => ({...k, w: schmal ? 1 : 25})), ...(KBOX ? [{...KBOX, w: 3}] : [])];
   const tuch = (x0, y0, w, h, dir) => { const X = d => x0 + dir * d;
     return `M${x0},${y0} C${X(w * .3)},${y0 - 6 * u} ${X(w * .62)},${y0 + 6 * u} ${X(w)},${y0 + u} L${X(w - Math.min(9 * u, w * .25))},${y0 + h / 2 + u} L${X(w)},${y0 + h + 2 * u} C${X(w * .62)},${y0 + h + 7 * u} ${X(w * .3)},${y0 + h - 5 * u} ${x0},${y0 + h} Z`; };
@@ -979,6 +994,57 @@ function FAHNEN(top, sc, schmal) {
         if (!best || f < best.f) best = {f, dir, hS, fx, fy, r, r0, px, py, st, dx, wink};
       }
       const {dir, hS, fx, fy, r, r0, px, py, st, dx, wink} = best, grad = (wink * 180 / Math.PI).toFixed(2);
+      // Engstelle: statt einer langen Stange quer über die Karte ein kleiner Wimpel am Ort und Datum/Ort seitlich als Emblem
+      if (hS > hP + 1.5 * (hF + 8 * u) && EMBLEM !== 'stange') {
+        const [qx, qy] = fuesse(o)[0], mk = marke(qx, qy), spitze = [mk.ax, mk.ay];
+        const bw = Math.max(w1, w2) + 22 * u, bh = 44 * u;
+        let wahl = null;
+        if (EMBLEM === 'banner') {
+          // kurze Stange mit Querstab, das Banner hängt senkrecht daran
+          for (const [fi, [bx, by]] of fuesse(o).entries()) for (const d of [1, -1]) {
+            const hB = hP + 4 * u, oy = by - hB, rr = {x: d > 0 ? bx : bx - bw, y: oy - bsp - 4 * u, width: bw, height: bh + 14 * u + bsp};
+            const f = flaeche(rr) + flaeche({x: bx - 2.5 * u, y: oy, width: 5 * u, height: hB}) + fi * 8 * u * u;
+            if (!wahl || f < wahl.f) wahl = {f, bx, by, d, oy, hB, rr};
+          }
+          const {bx, by, d, oy, hB, rr} = wahl; hindernisse.push({...rr, w: 3});
+          const x0 = d > 0 ? bx : bx - bw, sw = Math.min(12 * u, bw * .2), unten = oy + 4 * u + bh;
+          const bann = `M${x0},${oy + 4 * u} L${x0 + bw},${oy + 4 * u} L${x0 + bw},${unten} L${x0 + bw / 2},${unten - sw} L${x0},${unten} Z`;
+          const cx = x0 + bw / 2;
+          s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`
+            + `<rect x="${rr.x - 4 * u}" y="${rr.y - 4 * u}" width="${rr.width + 8 * u}" height="${rr.height + 8 * u}" fill="transparent"/>`
+            + stange(bx, by, hB, false, 0, d)
+            + `<path d="M${bx},${oy + 3 * u} L${x0 + (d > 0 ? bw + 3 * u : -3 * u)},${oy + 3 * u}" stroke="#fbf3df" stroke-width="${4.6 * u}" stroke-linecap="round"/><path d="M${bx},${oy + 3 * u} L${x0 + (d > 0 ? bw + 3 * u : -3 * u)},${oy + 3 * u}" stroke="${INK}" stroke-width="${2.4 * u}" stroke-linecap="round"/>`
+            + strich(bann, '#e2007a')
+            + `<text x="${cx}" y="${oy + 4 * u + 17 * u}" text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="${fs2}" fill="#ffd7ec">${esc(zeile2)}</text>`
+            + `<text x="${cx}" y="${oy + 4 * u + 35 * u}" text-anchor="middle" font-family="Caveat, cursive" font-weight="400" font-size="${fs}" fill="#fff">${esc(zeile1)}</text>`
+            + (t.beispiel ? `<text x="${cx}" y="${oy - 4 * u}" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="${10 * u}" letter-spacing="${1.2 * u}" fill="#e8c46a" stroke="${INK}" stroke-width="${2.4 * u}" paint-order="stroke">BEISPIEL</text>` : '')
+            + `</g>`;
+          continue;
+        }
+        // Schild: rundes Emblem seitlich, dünne Linie zum Wimpel
+        for (let k = 0; k < 16; k++) for (const dist of [55, 75, 95, 120]) {
+          const a = k / 16 * 2 * Math.PI, cx = spitze[0] + Math.cos(a) * dist * u, cy = spitze[1] + Math.sin(a) * dist * u * .8;
+          const rr = {x: cx - bw / 2, y: cy - bh / 2 - bsp, width: bw, height: bh + bsp};
+          const f = flaeche(rr) + dist * u * u * 2;
+          if (!wahl || f < wahl.f) wahl = {f, cx, cy, rr};
+        }
+        const {cx, cy, rr} = wahl; hindernisse.push({...rr, w: 3});
+        // Linie vom Wimpel zum Rand des Schilds
+        const vx = spitze[0] - cx, vy = spitze[1] - cy, sk = Math.min((bw / 2) / Math.abs(vx || 1e-6), (bh / 2) / Math.abs(vy || 1e-6));
+        const ex = cx + vx * sk, ey = cy + vy * sk, ln = Math.hypot(ex - spitze[0], ey - spitze[1]) || 1, sx = spitze[0] + (ex - spitze[0]) / ln * (MARKE === 'wimpel' ? 0 : mk.r), sy = spitze[1] + (ey - spitze[1]) / ln * (MARKE === 'wimpel' ? 0 : mk.r), li = `M${sx},${sy} L${ex},${ey}`;
+        s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`
+          + `<rect x="${rr.x - 4 * u}" y="${rr.y - 4 * u}" width="${rr.width + 8 * u}" height="${rr.height + 8 * u}" fill="transparent"/>`
+          + `<path d="${li}" stroke="#fbf3df" stroke-opacity=".9" stroke-width="${3.6 * u}" stroke-linecap="round"/><path d="${li}" stroke="${INK}" stroke-width="${1.6 * u}" stroke-linecap="round" stroke-dasharray="${4 * u} ${3 * u}"/>`
+          + mk.svg
+          + `<g transform="rotate(-3 ${cx} ${cy})">`
+          + `<rect x="${cx - bw / 2}" y="${cy - bh / 2}" width="${bw}" height="${bh}" rx="${bh / 2}" fill="#e2007a" stroke="${INK}" stroke-width="${1.7 * u}"/>`
+          + `<rect x="${cx - bw / 2 + 3 * u}" y="${cy - bh / 2 + 3 * u}" width="${bw - 6 * u}" height="${bh - 6 * u}" rx="${bh / 2 - 3 * u}" fill="none" stroke="#ffd7ec" stroke-opacity=".7" stroke-width="${u}"/>`
+          + `<text x="${cx}" y="${cy - 3 * u}" text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="${fs2}" fill="#ffd7ec">${esc(zeile2)}</text>`
+          + `<text x="${cx}" y="${cy + 15 * u}" text-anchor="middle" font-family="Caveat, cursive" font-weight="400" font-size="${fs}" fill="#fff">${esc(zeile1)}</text>`
+          + (t.beispiel ? `<text x="${cx}" y="${cy - bh / 2 - 4 * u}" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="${10 * u}" letter-spacing="${1.2 * u}" fill="#e8c46a" stroke="${INK}" stroke-width="${2.4 * u}" paint-order="stroke">BEISPIEL</text>` : '')
+          + `</g></g>`;
+        continue;
+      }
       hindernisse.push({...r, w: 3}, ...st.map(q => ({...q, w: 3})));
       // jede Zeile läuft auf einer Linie zwischen Ober- und Unterkante des Tuchs (k = Anteil der Höhe) und folgt so der Welle
       const X = q => fx + dir * q, oben = [0, -6 * u, 6 * u, u], unten = [hF, hF - 5 * u, hF + 7 * u, hF + 2 * u], xs = [0, .3, .62, 1];
@@ -994,6 +1060,33 @@ function FAHNEN(top, sc, schmal) {
         + (t.beispiel ? `<text x="${r0.x + w / 2}" y="${fy - 5 * u}" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="${10 * u}" letter-spacing="${1.2 * u}" fill="#e8c46a" stroke="${INK}" stroke-width="${2.4 * u}" paint-order="stroke">BEISPIEL</text>` : '')
         + `</g></g>`;
     } else {
+      if (MARKE !== 'wimpel' && KLEIN !== 'monat') {
+        const [x, y] = fuesse(o)[0], mk = marke(x, y), fsK = 14 * u, txt = MK[d.getMonth()];
+        ctxM.font = `700 ${fsK}px Caveat, cursive`; const tw = ctxM.measureText(txt).width;
+        let wa = null;
+        for (const dr of [1, -1]) { const tx = dr > 0 ? x + mk.r + 3 * u : x - mk.r - 3 * u - tw, rr = {x: tx, y: mk.ay - fsK * .7, width: tw, height: fsK};
+          const f = flaeche(rr); if (!wa || f < wa.f) wa = {f, tx, rr}; }
+        hindernisse.push({x: x - mk.r, y: mk.ay - mk.r, width: 2 * mk.r, height: 2 * mk.r, w: 3}, {...wa.rr, w: 3});
+        s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title><rect x="${Math.min(x - mk.r, wa.tx) - 4 * u}" y="${mk.ay - mk.r - 4 * u}" width="${tw + 2 * mk.r + 14 * u}" height="${2 * mk.r + 10 * u}" fill="transparent"/>`
+          + mk.svg + `<text x="${wa.tx}" y="${mk.ay + fsK * .3}" font-family="Caveat, cursive" font-weight="700" font-size="${fsK}" fill="#fff" stroke="${INK}" stroke-width="${3 * u}" paint-order="stroke">${esc(txt)}</text></g>`;
+        continue;
+      }
+      if (KLEIN === 'monat') {
+        // Mini-Fahne in der Form der großen, nur mit dem Monat; weht zur freieren Seite
+        const h = 26 * u, fsK = 13 * u, txt = MK[d.getMonth()];
+        ctxM.font = `700 ${fsK}px Caveat, cursive`; const wK = ctxM.measureText(txt).width + 16 * u, hK = 19 * u;
+        let wa = null;
+        for (const [fi, [x, y]] of fuesse(o).entries()) for (const dr of [1, -1]) for (const hh of [h, h + 12 * u, h + 24 * u]) {
+          const fx = x + dr * 2.5 * u, fy = y - hh, rr = {x: dr > 0 ? fx : fx - wK, y: fy - 3 * u, width: wK, height: hK + 6 * u};
+          const f = flaeche(rr) + fi * 8 * u * u + (hh - h) * u * 2;
+          if (!wa || f < wa.f) wa = {f, x, y, dr, hh, fx, fy, rr};
+        }
+        const {x, y, dr, hh, fx, fy, rr} = wa; hindernisse.push({...rr, w: 3});
+        s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title><rect x="${rr.x - 6 * u}" y="${rr.y - 4 * u}" width="${wK + 12 * u}" height="${hh + 8 * u}" fill="transparent"/>`
+          + stange(x, y, hh, true, 0, dr) + strich(tuch(fx, fy, wK, hK, dr), '#e2007a')
+          + `<text x="${fx + dr * (wK - 5 * u) / 2}" y="${fy + hK * .68}" text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="${fsK}" fill="#fff">${esc(txt)}</text></g>`;
+        continue;
+      }
       const h = 18 * u, [x, y] = fuesse(o)[0];
       s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title><circle cx="${x + 6 * u}" cy="${y - h / 2}" r="${20 * u}" fill="transparent"/>`
         + stange(x, y, h, true) + strich(`M${x + 2.5 * u},${y - h} C${x + 6 * u},${y - h - 2 * u} ${x + 9 * u},${y - h + 2 * u} ${x + 13 * u},${y - h + 3.5 * u} C${x + 9 * u},${y - h + 5 * u} ${x + 6 * u},${y - h + 7 * u} ${x + 2 * u},${y - h + 8 * u} Z`, '#e2007a') + `</g>`;
