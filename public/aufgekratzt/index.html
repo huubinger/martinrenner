@@ -937,11 +937,11 @@ function FAHNEN(top, sc, schmal) {
       const linie = k => { const m = xs.map((q, i) => [X(w * q), fy + oben[i] * (1 - k) + unten[i] * k]); const lr = dir > 0 ? m : m.reverse();
         return `M${lr[0][0]},${lr[0][1]} C${lr[1][0]},${lr[1][1]} ${lr[2][0]},${lr[2][1]} ${lr[3][0]},${lr[3][1]}`; };
       const pid = `fl-${esc(t.id)}`, anteil = (w - 8 * u) / 2 / w, mitteProzent = ((dir > 0 ? anteil : 1 - anteil) * 100).toFixed(1);
-      const satz = (id, k, gr, txt) => `<path id="${id}" d="${linie(k)}" fill="none"/><text text-anchor="middle" font-family="Caveat, cursive" font-weight="700" font-size="${gr}" fill="#fff"><textPath href="#${id}" startOffset="${mitteProzent}%">${esc(txt)}</textPath></text>`;
+      const satz = (id, k, gr, txt, gew = 700) => `<path id="${id}" d="${linie(k)}" fill="none"/><text text-anchor="middle" font-family="Caveat, cursive" font-weight="${gew}" font-size="${gr}" fill="#fff"><textPath href="#${id}" startOffset="${mitteProzent}%">${esc(txt)}</textPath></text>`;
       s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`
         + `<rect x="${r.x - 4 * u}" y="${r.y - 4 * u}" width="${w + 8 * u}" height="${r.height + 8 * u}" fill="transparent"/>`
         + stange(px, py, hS, false, dx) + strich(tuch(fx, fy, w, hF, dir), '#e2007a')
-        + satz(pid + '-1', .42, fs2, zeile2).replace('fill="#fff"', 'fill="#ffd7ec"') + satz(pid + '-2', .86, fs, zeile1)
+        + satz(pid + '-1', .42, fs2, zeile2).replace('fill="#fff"', 'fill="#ffd7ec"') + satz(pid + '-2', .86, fs, zeile1, 400)
         + (t.beispiel ? `<text x="${r.x + w / 2}" y="${fy - 5 * u}" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="${10 * u}" letter-spacing="${1.2 * u}" fill="#e8c46a" stroke="${INK}" stroke-width="${2.4 * u}" paint-order="stroke">BEISPIEL</text>` : '')
         + `</g>`;
     } else {
