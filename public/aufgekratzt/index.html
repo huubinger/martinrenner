@@ -175,7 +175,7 @@ section,header{scroll-margin-top:72px}
 .faq details{border-bottom:1px solid rgba(255,255,255,.14)}
 .faq summary{cursor:pointer;list-style:none;padding:16px 40px 16px 0;font-weight:700;font-size:1.1em;position:relative;color:#fff}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";position:absolute;right:6px;top:10px;font-size:1.6em;color:var(--gold);font-weight:400;transition:transform .2s}
+.faq summary::after{content:"+";position:absolute;right:6px;top:10px;font-size:1.6em;color:var(--mint);font-weight:400;transition:transform .2s}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .faq details p{margin:0 0 18px;max-width:72ch}
@@ -216,7 +216,7 @@ section,header{scroll-margin-top:72px}
 .formular input,.formular select,.formular textarea{font:inherit;font-size:16px;font-weight:400;padding:11px 13px;border-radius:8px;border:1px solid #6a4f93;background:var(--bg);color:#fff;width:100%;min-height:46px}
 .formular textarea{min-height:96px;resize:vertical}
 .formular input:focus,.formular select:focus,.formular textarea:focus{outline:2px solid var(--mint);outline-offset:1px;border-color:transparent}
-.formular .fix{background:var(--bg);border-radius:8px;padding:10px 13px;font-weight:700;color:var(--gold)}
+.formular .fix{background:var(--bg);border-radius:8px;padding:10px 13px;font-weight:700;color:#fff}
 .formular .cb{display:flex;gap:12px;align-items:flex-start;font-weight:400;cursor:pointer}
 .formular .cb input{width:22px;height:22px;min-height:0;flex:none;margin-top:3px;accent-color:#e2007a}
 .formular .hinweis{margin:0;font-size:.9em;color:var(--leise)}
@@ -285,7 +285,7 @@ footer{background:#fff;color:#222;padding:36px 0 26px;font-size:14px;line-height
 .fuss{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-top:1px solid #ddd;margin-top:18px;padding-top:14px}
 footer a{color:#522583}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#160a28;color:#fff;border:1px solid var(--lila);padding:10px 18px;border-radius:999px;font-size:15px;z-index:60;transition:opacity .4s;max-width:92vw;text-align:center}
-@media (max-width:420px){.zettel ul{columns:1}}
+@media (max-width:460px){.zettel ul{columns:1}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.k-pfeil,.k-schatten,.sm-ort.sm-blitz path{animation:none}}
 
 /* Übersichtlich: breite Abschnitte, große Kratzfotos */
@@ -353,6 +353,44 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
 .chip input[type=checkbox]:checked + span::before{content:'✓ '}
 .chip input:focus-visible + span{outline:2px solid var(--gold);outline-offset:2px}
 .formular input.kurz{max-width:120px}
+
+/* ===== Ruhig: ein Farbsystem – Pink = Handeln, Mint = Links/Orientierung, Gold = Kratz-Welt ===== */
+h3{color:#fff}
+.pink{color:inherit}
+.ball{color:#fff;font-size:1.2em}
+.wolke{gap:8px;margin:14px 0 16px}
+.wolke span,.wolke .a,.wolke .b,.wolke .c,.wolke .d{font-family:inherit;font-size:1em;font-weight:600;color:var(--text);letter-spacing:0;text-transform:none;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 14px;line-height:1.3}
+.wolke .e{font-family:inherit;font-size:1em;font-weight:600;color:var(--leise);border:1px dashed rgba(255,255,255,.3);border-radius:999px;padding:5px 14px;line-height:1.3}
+ol.ablauf li:last-child::before{background:var(--lila);color:#1d0f33}
+.tkarte{border-top:0;border-left:4px solid var(--mint)}
+.tkarte .dat b{color:#fff}
+.tkarte.vorl{border-left:4px dashed rgba(255,255,255,.3);border-top:0}
+.tkarte.vorl .dat b{color:var(--leise)}
+.tkarte.vorl .mehr{color:var(--mint)}
+.zettel .titel{color:#522583}
+.haken li::before{color:var(--mint)}
+
+/* Termin-Detail als Zeitleiste */
+.pop .meta{color:#fff}
+.pop h4{color:var(--leise);text-transform:none;letter-spacing:0;font-size:1.05em}
+.zeitleiste{list-style:none;margin:22px 0 0;padding:0}
+.zeitleiste>li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 18px;position:relative;padding:0 0 20px}
+.zeitleiste>li::before{content:"";position:absolute;left:82px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--lila);transform:translateX(-50%)}
+.zeitleiste>li::after{content:"";position:absolute;left:82px;top:22px;bottom:2px;width:2px;background:rgb(180 142 230/.35);transform:translateX(-50%)}
+.zeitleiste>li.ende::after{display:none}
+.zeitleiste>li>div{padding-left:20px}
+.zeitleiste .zt{font-weight:700;color:#fff;text-align:right;padding-top:1px;font-variant-numeric:tabular-nums}
+.zeitleiste>li>div>b{font-size:1.15em;display:block}
+.zeitleiste>li>div>p{margin:2px 0 0;color:var(--leise)}
+.zeitleiste .ws{background:var(--bg);margin:10px 0 0;padding:12px 14px}
+.zeitleiste .ws-kopf{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.zeitleiste .ws .platz{color:var(--mint);font-weight:700;font-size:.9em;white-space:nowrap}
+.zeitleiste .ws .platz.aus{color:var(--leise)}
+.zeitleiste .ws .leit{font-size:.9em}
+.zeitleiste .ws b{overflow-wrap:anywhere}
+.knopf:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.knopf.klein{min-height:40px;padding:6px 18px;font-size:.95em;margin-top:10px}
+@media (max-width:480px){.zeitleiste>li{grid-template-columns:46px minmax(0,1fr);gap:0 12px}.zeitleiste>li::before,.zeitleiste>li::after{left:58px}.zeitleiste>li>div{padding-left:14px}.zeitleiste .ws-kopf{flex-direction:column;gap:2px}}
 </style>
 </head>
 <body>
@@ -376,7 +414,7 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
       <img class="logo" src="/aufgekratzt/bilder/logo_deinem_ort_dunkel.png" alt="aufgekratzt – in deinem Ort" width="1400" height="484">
       <h1>Wir kratzen frei, was in eurem Ort schon da ist.</h1>
       <p class="unter">Ab 2027 ziehen wir mit „Aufgekratzt“ durch den Landkreis Heilbronn – jedes Mal in einen anderen Ort. Noch liegt alles unter der Folie – nur Neckarsulm, die Heimat des Kreatief, ist schon frei.</p>
-      <div class="knoepfe"><a class="knopf" href="#partner">Seid ihr dabei?</a><a class="knopf zweit" href="#termine">Termine</a></div>
+      <div class="knoepfe"><a class="knopf" href="#partner">Partner werden</a><a class="knopf zweit" href="#termine">Termine</a></div>
     </div>
     <div class="kartenband" id="karte" role="region" aria-label="Rubbelkarte Landkreis Heilbronn">
       <div class="kartenkopf">
@@ -438,7 +476,7 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
 
 <section id="mitmachen">
   <div class="wrap breit">
-    <h2>Wen suchen wir? <span class="pink">Alle!</span></h2>
+    <h2>Wen suchen wir? Alle!</h2>
     <p class="lead schmal">Künstlerinnen und Künstler, Bands, Chöre und Musikvereine, Theater- und Tanzgruppen – und genauso Feuerwehren, Sportvereine, Jugendtreffs, Kirchengemeinden und Initiativen. Ihr müsst selbst nichts aufführen. Wichtig ist nur, dass ihr in eurem Ort mit anpackt und die Leute kennt.</p>
     <figure class="fotofeld band" data-bild="alle:0"></figure>
     <div class="zwei">
@@ -1066,16 +1104,20 @@ function zeigeTermin(t, ansicht) {
     ${t.beschreibung ? `<p>${esc(t.beschreibung)}</p>` : ''}
     ${(t.partner || []).length ? `<p><b>Partner vor Ort:</b> ${t.partner.map(esc).join(', ')}</p>` : ''}
     <div id="t-inhalt">
-    ${ws.length ? `<h4>Workshops</h4>${ws.map(w => { const f = frei(t, w); return `<div class="ws"><b>${esc(w.titel)}</b>${w.beschreibung ? `<p>${esc(w.beschreibung)}</p>` : ''}
-      <p>${[w.leitung ? `Leitung: ${esc(w.leitung)}` : '', w.plaetze ? `<span class="platz">${f === 0 ? 'ausgebucht' : `${plaetzeText(w.plaetze)}${f < w.plaetze ? ` · noch ${f === 1 ? 'ein Platz' : zahl(f)} frei` : ''}`}</span>` : ''].filter(Boolean).join(' · ')}</p></div>`; }).join('')}` : ''}
-    ${os ? `<h4>Open Stage${os.beginn ? ` ab ${esc(os.beginn)} Uhr` : ''}</h4><p style="margin:0">${esc(os.beschreibung || 'Bühne frei für alle – meldet euren Auftritt gern vorher an.')}</p>` : ''}
+    ${ws.length || os ? `<ol class="zeitleiste">
+      <li><span class="zt">${esc(t.beginn || '')}</span><div><b>Ankommen</b><p>und umschauen</p></div></li>
+      ${ws.length ? `<li><span class="zt">${esc(ws[0].beginn || '')}</span><div><b>${ws.length === 1 ? 'Workshop' : 'Workshops'}</b>
+        ${ws.map(w => { const f = frei(t, w), aus = f === 0; return `<div class="ws"><div class="ws-kopf"><b>${esc(w.titel)}</b>${w.plaetze ? `<span class="platz${aus ? ' aus' : ''}">${aus ? 'ausgebucht' : f < w.plaetze ? `noch ${f === 1 ? 'ein Platz' : zahl(f)} frei` : plaetzeText(w.plaetze)}</span>` : ''}</div>
+          ${w.beschreibung ? `<p>${esc(w.beschreibung)}</p>` : ''}${w.leitung ? `<p class="leit">Leitung: ${esc(w.leitung)}</p>` : ''}
+          ${aus ? '' : `<button type="button" class="knopf klein" data-form="workshop" data-ws="${esc(w.id)}">Anmelden</button>`}</div>`; }).join('')}</div></li>` : ''}
+      ${os ? `<li class="os"><span class="zt">${esc(os.beginn || '')}</span><div><b>Open Stage</b><p>${esc(os.beschreibung || 'Bühne frei für alle – meldet euren Auftritt gern vorher an.')}</p>
+        <button type="button" class="knopf klein" data-form="openstage">Auftritt anmelden</button></div></li>` : ''}
+      <li class="ende"><span class="zt">${esc(t.ende || '')}</span><div><b>Ende</b></div></li>
+    </ol>` : ''}
     ${fotos.length ? `<h4>Fotos</h4><div class="tfotos">${fotos.map(f => `<figure><img src="${esc(f.datei)}" alt="" loading="lazy">${f.nachweis ? `<figcaption>${esc(f.nachweis)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
     ${INFOS[t.ort] ? `<h4>Über den Ort</h4><div class="info">${infoHtml(t.ort)}</div>` : ''}
-    <div class="knoepfe">
-      ${ws.length ? (ws.every(w => frei(t, w) === 0) ? '<p class="platz" style="margin:0;align-self:center">Alle Workshops sind ausgebucht.</p>' : `<button type="button" class="knopf" data-form="workshop">Für Workshop anmelden</button>`) : ''}
-      ${os ? `<button type="button" class="knopf${ws.length ? ' zweit' : ''}" data-form="openstage">Für die Open Stage anmelden</button>` : ''}
     </div></div></div>`);
-  document.querySelectorAll('.pop [data-form]').forEach(b => b.onclick = () => zeigeFormular(t, b.dataset.form));
+  document.querySelectorAll('.pop [data-form]').forEach(b => b.onclick = () => { zeigeFormular(t, b.dataset.form); if (b.dataset.ws) { const sel = document.querySelector('.pop select[name=workshop]'); if (sel) sel.value = b.dataset.ws; } });
   if (ansicht) zeigeFormular(t, ansicht);
 }
 function zeigeFormular(t, art) {
