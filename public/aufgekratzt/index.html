@@ -118,6 +118,18 @@ section,header{scroll-margin-top:72px}
 .fl:hover .tuch,.fl:focus-visible .tuch{fill:#ff2f95}.fl:focus{outline:none}.fl:focus-visible .tuch{stroke:#fff}
 .sm-modus{font:inherit;font-weight:700;min-height:48px;padding:10px 22px;border-radius:999px;border:2px solid var(--gold);background:var(--gold);color:#1d0f33;cursor:pointer}
 .sm-aktiv + .sm-modus,.sm-modus.an{background:transparent;color:var(--gold)}
+.tourliste{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:0 28px}
+.tourliste button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto 6.4em 1fr auto;align-items:center;gap:12px;padding:7px 2px;cursor:pointer;color:#fff;font-size:17px;line-height:1.25;border-bottom:1px solid rgba(255,255,255,.14)}
+.tourliste button:hover .tl-ort,.tourliste button:focus-visible .tl-ort{text-decoration:underline;text-decoration-color:#6fe3c4}
+.tourliste button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tl-nr{min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:14px;background:#fbf3df;color:#c8006b;font:800 14px Archivo,sans-serif;display:grid;place-items:center;border:1.5px solid #1d0f33}
+.tourliste b{font-weight:700;white-space:nowrap}.tl-ort{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tourliste.monat .tl-nr{min-width:4.1em}.tourliste.monat button{grid-template-columns:auto 6em minmax(0,1fr) auto}
+.tl-bsp{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#e8c46a;font-weight:700}
+@media (max-width:360px){.tl-ort{white-space:normal;overflow-wrap:anywhere}}
+@media (max-width:420px){.tourliste.monat .tl-nr{min-width:3.3em;font-size:12px}.tourliste.monat button{grid-template-columns:auto 5.6em minmax(0,1fr) auto;gap:6px}.tl-bsp{font-size:9px;letter-spacing:.06em}}
+@media (max-width:420px){.tourliste button{font-size:16px;gap:8px;grid-template-columns:auto 5.8em minmax(0,1fr) auto}}
+.fl.tm:hover .tuch,.fl.tm:focus-visible .tuch{fill:#fff}
 .legende{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:var(--leise)}
 .legende span{display:inline-flex;align-items:center;gap:8px}
 .legknopf{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
@@ -424,6 +436,7 @@ ol.ablauf li:last-child::before{background:var(--lila);color:#1d0f33}
         <div id="map"></div>
         <div class="infokarte info" id="infokarte" hidden></div>
       </div>
+      <ol class="tourliste" id="tourliste" hidden></ol>
       <div class="legende">
         <span><i style="background:linear-gradient(135deg,#9b4fe0,#6a2bb0)"></i><button type="button" class="legknopf" id="ns-info">Neckarsulm – hier wohnt das Kreatief</button></span>
         <span><i style="background:linear-gradient(135deg,#f5dc8e,#c99a3a)"></i>noch unter der Folie</span>
@@ -926,6 +939,50 @@ const rueckVon = name => vorbei().find(t => t.ort === name);
 const hatInfo = name => !!(INFOS[name] || rueckVon(name));
 const naechsterTermin = name => kommende().find(t => t.ort === name);
 const ctxM = document.createElement('canvas').getContext('2d');
+const QS = new URLSearchParams(location.search), STIL = QS.get('stil') || 'fahne', ZEICHEN = QS.get('zeichen') || 'nr';   // stil: fahne | flaeche | linie
+const tourOrte = () => { const r = [], g = new Set(); for (const t of kommende()) { const o = ortVon(t.ort); if (o && !g.has(o.nr)) { g.add(o.nr); r.push({t, o}); } } return r; };
+// Termine als freigekratzte Gemeinden: Nummer (oder Monat) in der Fläche, wahlweise Tourlinie; Details in der Liste unter der Karte
+function TOURMARKEN(top, u, liste) {
+  const INK = '#1d0f33', pkt = [];
+  for (const [i, {t, o}] of liste.entries()) {
+    const k = NAMENKAESTEN.find(n => n.nr === o.nr), d = datum(t.datum);
+    const txt = ZEICHEN === 'monat' ? MK[d.getMonth()].replace('.', '').toUpperCase() : String(i + 1);
+    const fs = (ZEICHEN === 'monat' ? 11 : 15) * u, r = 12 * u;
+    ctxM.font = `800 ${fs}px Archivo, sans-serif`; const bw = Math.max(2 * r, ctxM.measureText(txt).width + 12 * u);
+    // Platz: über dem Ortsnamen, sonst links daneben (schmale, hochkant beschriftete Orte)
+    let x = k ? k.x + k.width / 2 : o.x, y = k ? k.y - r - 2 * u : o.y;
+    if (k && k.height > k.width * 1.5) { x = k.x - bw / 2 - 3 * u; y = k.y + k.height / 2; }
+    pkt.push({t, o, x, y, bw, r, txt, fs, d});
+  }
+  let s = '';
+  if (STIL === 'linie' && pkt.length > 1) {
+    // weiche Linie durch die Stationen (Catmull-Rom → Bézier)
+    let dd = `M${pkt[0].x},${pkt[0].y}`;
+    for (let i = 0; i < pkt.length - 1; i++) { const a = pkt[Math.max(0, i - 1)], b = pkt[i], c = pkt[i + 1], e = pkt[Math.min(pkt.length - 1, i + 2)];
+      dd += ` C${b.x + (c.x - a.x) / 6},${b.y + (c.y - a.y) / 6} ${c.x - (e.x - b.x) / 6},${c.y - (e.y - b.y) / 6} ${c.x},${c.y}`; }
+    s += `<path d="${dd}" fill="none" stroke="#fbf3df" stroke-width="${5.5 * u}" stroke-linecap="round" opacity=".9"/><path d="${dd}" fill="none" stroke="${INK}" stroke-width="${2.2 * u}" stroke-linecap="round"/>`;
+  }
+  for (const {t, o, x, y, bw, r, txt, fs, d} of pkt) {
+    const label = `${esc(o.name)}, ${langDat(d)}${t.beispiel ? ' (Beispiel)' : ''} – Details und Anmeldung`;
+    s += `<g class="fl tm" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>
+      <rect x="${x - bw / 2 - 6 * u}" y="${y - r - 6 * u}" width="${bw + 12 * u}" height="${2 * r + 12 * u}" fill="transparent"/>
+      <rect x="${x - bw / 2 + 1.2 * u}" y="${y - r + 1.8 * u}" width="${bw}" height="${2 * r}" rx="${r}" fill="${INK}" opacity=".35"/>
+      <rect class="tuch" x="${x - bw / 2}" y="${y - r}" width="${bw}" height="${2 * r}" rx="${r}" fill="#fbf3df" stroke="${INK}" stroke-width="${1.6 * u}"/>
+      <text x="${x}" y="${y + fs * .36}" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="800" font-size="${fs}" fill="#c8006b">${esc(txt)}</text></g>`;
+  }
+  top.insertAdjacentHTML('beforeend', `<g class="flags" role="group" aria-label="Termine auf der Karte">${s}</g>`);
+  top.querySelectorAll('.fl').forEach(g => { const t = TERMINE.find(t => t.id === g.dataset.id);
+    g.onclick = () => zeigeTermin(t); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zeigeTermin(t); } }; });
+}
+function tourListe() {
+  const el = document.getElementById('tourliste'); if (STIL === 'fahne') return;
+  const liste = tourOrte(); if (!liste.length) return;
+  for (const {o} of liste) { map.revealed.add(o.nr); mapEl.querySelector(`.sm-ort[data-nr="${o.nr}"]`)?.classList.add('sm-frei'); }
+  el.innerHTML = liste.map(({t, o}, i) => { const d = datum(t.datum);
+    return `<li><button type="button" data-id="${esc(t.id)}"><span class="tl-nr">${ZEICHEN === 'monat' ? MK[d.getMonth()].replace('.', '').toUpperCase() : i + 1}</span><b>${WT[d.getDay()].slice(0, 2)}., ${kurzDat(d)}</b><span class="tl-ort">${esc(o.name)}</span>${t.beispiel ? '<span class="tl-bsp">Beispiel</span>' : ''}</button></li>`; }).join('');
+  el.hidden = false; el.classList.toggle('monat', ZEICHEN === 'monat'); document.getElementById('legende-fahne').hidden = true;
+  el.querySelectorAll('button').forEach(b => b.onclick = () => zeigeTermin(TERMINE.find(t => t.id === b.dataset.id)));
+}
 function FAHNEN(top, sc, schmal) {
   top.querySelector('.flags')?.remove();
   if (!NAMENKAESTEN) return;
@@ -933,6 +990,7 @@ function FAHNEN(top, sc, schmal) {
   for (const t of kommende()) { const o = ortVon(t.ort); if (o && !gesehen.has(o.nr)) { gesehen.add(o.nr); liste.push({t, o}); } }
   if (!liste.length) return;
   const u = 1 / sc, INK = '#1d0f33', hP = 40 * u;
+  if (STIL !== 'fahne') return TOURMARKEN(top, u, liste);
   const EMBLEM = new URLSearchParams(location.search).get('emblem') || 'stange';
   const KLEIN = new URLSearchParams(location.search).get('klein') || 'wimpel';
   const MARKE = new URLSearchParams(location.search).get('marke') || 'wimpel';   // Ortsmarke ohne Fahne: wimpel | punkt | kratzer
@@ -1429,6 +1487,7 @@ document.fonts.load(SCHRIFT).catch(() => {}).finally(async () => {
   await ladeBelegung();
   terminListe();
   rueckListe();
+  tourListe();
   await document.fonts.load('700 17px Caveat').catch(() => {});
   map.relayout();
 });
