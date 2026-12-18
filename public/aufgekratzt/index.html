@@ -278,7 +278,9 @@ section,header{scroll-margin-top:72px}
 footer{background:#fff;color:#222;padding:36px 0 26px;font-size:14px;line-height:1.5}
 .logos{display:flex;flex-wrap:wrap;gap:20px 44px;align-items:flex-end;margin-bottom:18px}
 .logos figure{margin:0}.logos figcaption{font-size:12px;color:#555;margin-bottom:6px}
-.logos img{display:block;height:auto}
+.logos img{display:block;height:64px;width:auto;max-width:none}
+@media (max-width:520px){.logos img{height:48px}}
+@media (max-width:360px){.logos img{height:40px}}
 .fuss .social a{width:28px;height:28px}
 .fuss{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;border-top:1px solid #ddd;margin-top:18px;padding-top:14px}
 footer a{color:#522583}
@@ -466,7 +468,8 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
     <figure class="fotofeld" data-bild="foerderung:0"></figure>
     <div class="text">
       <h2>Programm, Technik und Werbung – bezahlt aus der Förderung</h2>
-      <p>„Aufgekratzt“ ist Teil unseres Projekts „Klingt nach Hier“, das die Kulturstiftung des Bundes im Programm LOKAL fördert. Aus der Förderung bezahlt das Kreatief, was der Abend an Programm braucht, und kümmert sich um Organisation und Abrechnung.</p>
+      <p>Mit unserem Projekt „Klingt nach Hier“ bringen wir Kultur dorthin, wo sie sonst selten stattfindet: an vertraute Orte in den Gemeinden im Landkreis Heilbronn, etwa ins Vereinsheim, ins Feuerwehrhaus oder auf den Dorfplatz. Aus diesen Begegnungen sollen bis 2030 gemeinsam mit Vereinen, Gruppen, Künstlerinnen und Künstlern vor Ort eigene Shows entstehen, bei denen Jung und Alt zusammen auf der Bühne stehen und danach miteinander feiern.</p>
+      <p>„Aufgekratzt“ ist der erste Schritt dazu. Die Kulturstiftung des Bundes fördert „Klingt nach Hier“ im Programm LOKAL. Aus der Förderung bezahlt das Kreatief, was der Abend an Programm braucht, und kümmert sich um Organisation und Abrechnung.</p>
       <p class="ball">Ihr müsst nur anschieben – dann liegt der Ball bei uns.</p>
       <ul class="haken">
         <li>Bühne, Ton, Licht, Moderation und Workshop-Leitung bringen wir mit</li>
@@ -528,10 +531,10 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
 <footer>
   <div class="wrap">
     <div class="logos">
-      <figure><figcaption>Gefördert in</figcaption><img src="/aufgekratzt/bilder/lokal.png" alt="LOKAL – Programm für Kultur und Engagement" width="240"></figure>
-      <figure><figcaption>Gefördert von</figcaption><img src="/aufgekratzt/bilder/bkm.png" alt="Logos der Förderer: Kulturstiftung des Bundes und Beauftragter der Bundesregierung für Kultur und Medien" width="300"></figure>
+      <figure><figcaption>Gefördert in</figcaption><img src="/aufgekratzt/bilder/lokal.png" alt="LOKAL – Programm für Kultur und Engagement, Kulturstiftung des Bundes, Bundeszentrale für politische Bildung" width="385" height="64"></figure>
+      <figure><figcaption>Gefördert von</figcaption><img src="/aufgekratzt/bilder/bkm.png" alt="Der Beauftragte der Bundesregierung für Kultur und Medien" width="209" height="64"></figure>
     </div>
-    <p>Gefördert in LOKAL – Programm für Kultur und Engagement, einem Programm der Kulturstiftung des Bundes und der Bundeszentrale für politische Bildung/bpb in Kooperation mit der European Cultural Foundation und der John-Dewey-Forschungsstelle für die Didaktik der Demokratie. Die Kulturstiftung des Bundes ist gefördert von dem Bundesbeauftragten für Kultur und Medien.</p>
+    <p>Gefördert in LOKAL – Programm für Kultur und Engagement, einem Programm der Kulturstiftung des Bundes und der Bundeszentrale für politische Bildung/bpb in Kooperation mit der European Cultural Foundation und der John-Dewey-Forschungsstelle für die Didaktik der Demokratie. Die Kulturstiftung des Bundes wird gefördert von dem Beauftragten der Bundesregierung für Kultur und Medien.</p>
     <div class="fuss">
       <span>Kreatief – Kultur im Unterland e.V. · <a href="https://www.kreatief-neckarsulm.de">www.kreatief-neckarsulm.de</a> <span class="social" id="fuss-social"></span></span>
       <span><a href="/aufgekratzt/impressum.html">Impressum</a> · <a href="/aufgekratzt/datenschutz.html">Datenschutz</a></span>
