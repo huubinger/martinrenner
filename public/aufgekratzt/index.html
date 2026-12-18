@@ -938,7 +938,12 @@ function FAHNEN(top, sc, schmal) {
     return `M${x0},${y0} C${X(w * .3)},${y0 - 6 * u} ${X(w * .62)},${y0 + 6 * u} ${X(w)},${y0 + u} L${X(w - Math.min(9 * u, w * .25))},${y0 + h / 2 + u} L${X(w)},${y0 + h + 2 * u} C${X(w * .62)},${y0 + h + 7 * u} ${X(w * .3)},${y0 + h - 5 * u} ${x0},${y0 + h} Z`; };
   const strich = (d, f) => `<path class="tuch" d="${d}" fill="${f}" stroke="${INK}" stroke-width="${1.7 * u}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="${.9 * u}" stroke-opacity=".55" transform="translate(${.9 * u},${.7 * u})"/>`;
   // Stange, oben um dx zur Seite geneigt (damit die Fahne einer Lücke ausweichen kann)
-  const stange = (x, y, h, klein, dx = 0) => `<ellipse cx="${x + u}" cy="${y + .5 * u}" rx="${(klein ? 3.5 : 6) * u}" ry="${(klein ? 1.3 : 2) * u}" fill="${INK}" opacity=".45"/><path d="M${x},${y} Q${x - 2 * u + dx * .45},${y - h / 2} ${x + 2.5 * u + dx},${y - h}" fill="none" stroke="${INK}" stroke-width="${2.4 * u}" stroke-linecap="round"/><path d="M${x + .8 * u},${y - u} Q${x - .8 * u + dx * .45},${y - h / 2} ${x + 3.2 * u + dx},${y - h + u}" fill="none" stroke="#fff" stroke-width="${u}" stroke-opacity=".55"/>`;
+  // Stange: oben genau am Ansatz der Fahne (dir = Richtung, in die die Fahne weht), mit hellem Rand, damit sie auch auf dunklem Grund sichtbar ist
+  const stange = (x, y, h, klein, dx = 0, dir = 1) => { const tx = x + dir * 2.5 * u + dx, ty = y - h - (klein ? 1 : 3) * u, d = `M${x},${y} Q${x - dir * 2 * u + dx * .45},${y - h / 2} ${tx},${ty}`;
+    return `<ellipse cx="${x + u}" cy="${y + .5 * u}" rx="${(klein ? 3.5 : 6) * u}" ry="${(klein ? 1.3 : 2) * u}" fill="${INK}" opacity=".45"/>`
+      + `<path d="${d}" fill="none" stroke="#fbf3df" stroke-opacity=".9" stroke-width="${4.6 * u}" stroke-linecap="round"/>`
+      + `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${2.4 * u}" stroke-linecap="round"/>`
+      + `<path d="M${x + .8 * u},${y - u} Q${x - dir * .8 * u + dx * .45},${y - h / 2} ${tx + .7 * u},${ty + u}" fill="none" stroke="#fff" stroke-width="${u}" stroke-opacity=".55"/>`; };
   const gross = schmal ? 1 : 4;   // Desktop: die nächsten vier mit Ort und Datum, Handy: der nächste; alle weiteren als kleine Wimpel
   const flaeche = r => hindernisse.reduce((s, q) => s + q.w * Math.max(0, Math.min(r.x + r.width, q.x + q.width) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + r.height, q.y + q.height) - Math.max(r.y, q.y)), 0)
     + (r.x < 0 || r.x + r.width > D.karte.w || r.y < 0 ? 1e9 : 0);
@@ -978,7 +983,7 @@ function FAHNEN(top, sc, schmal) {
       const satz = (id, k, gr, txt, gew = 700) => `<path id="${id}" d="${linie(k)}" fill="none"/><text text-anchor="middle" font-family="Caveat, cursive" font-weight="${gew}" font-size="${gr}" fill="#fff"><textPath href="#${id}" startOffset="${mitteProzent}%">${esc(txt)}</textPath></text>`;
       s += `<g class="fl" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${label}"><title>${label}</title>`
         + `<rect x="${r.x - 4 * u}" y="${r.y - 4 * u}" width="${w + 8 * u}" height="${r.height + 8 * u}" fill="transparent"/>`
-        + stange(px, py, hS, false, dx) + strich(tuch(fx, fy, w, hF, dir), '#e2007a')
+        + stange(px, py, hS, false, dx, dir) + strich(tuch(fx, fy, w, hF, dir), '#e2007a')
         + satz(pid + '-1', .42, fs2, zeile2).replace('fill="#fff"', 'fill="#ffd7ec"') + satz(pid + '-2', .86, fs, zeile1, 400)
         + (t.beispiel ? `<text x="${r.x + w / 2}" y="${fy - 5 * u}" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="${10 * u}" letter-spacing="${1.2 * u}" fill="#e8c46a" stroke="${INK}" stroke-width="${2.4 * u}" paint-order="stroke">BEISPIEL</text>` : '')
         + `</g>`;
