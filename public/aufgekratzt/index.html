@@ -117,7 +117,10 @@ section,header{scroll-margin-top:72px}
 .fl{pointer-events:auto;cursor:pointer}
 .fl:hover .tuch,.fl:focus-visible .tuch{fill:#ff2f95}.fl:focus{outline:none}.fl:focus-visible .tuch{stroke:#fff}
 .sm-modus{font:inherit;font-weight:700;min-height:48px;padding:10px 22px;border-radius:999px;border:2px solid var(--gold);background:var(--gold);color:#1d0f33;cursor:pointer}
-.sm-aktiv + .sm-modus,.sm-modus.an{background:transparent;color:var(--gold)}
+.kartenkopf .sm-modus{pointer-events:auto} /* Kopfzeile ist pointer-events:none, Knopf muss antippbar bleiben */
+.sm-aktiv + .sm-modus,.sm-modus.an{background:#1d0f33;color:var(--gold)}
+/* Touch: Knopf steht in eigener Zeile über der Karte, nicht in der Karte (sonst verdecken ihn die Fahnen) */
+.kartenkopf:has(.sm-modus){align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-right:2%;margin-bottom:10px}
 .tourliste{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:0 28px}
 .tourliste button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto 6.4em 1fr auto;align-items:center;gap:12px;padding:7px 2px;cursor:pointer;color:#fff;font-size:17px;line-height:1.25;border-bottom:1px solid rgba(255,255,255,.14)}
 .tourliste button:hover .tl-ort,.tourliste button:focus-visible .tl-ort{text-decoration:underline;text-decoration-color:#6fe3c4}
