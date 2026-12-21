@@ -21,15 +21,6 @@ const DATE_W = 130;
 const H = TOP + ROWS * ROW_H - 8;
 const RENDER_TTL_MS = 10 * 60 * 1000;
 
-// Neckarsulmer Konzerte laufen im Shop ebenfalls unter Veranstalter Kreatief, gehören aber nicht in die
-// Signatur (nur echte Kreatief-Termine). Neue Termine der Reihe hier ergänzen.
-const NICHT_KREATIEF_IDS = new Set([480, 481, 482, 483, 493, 494, 517, 518, 519, 520]);
-
-function istKreatiefTermin(e) {
-  const id = Number(String(e.url || '').split('/').pop());
-  return e.source === 'kreatief' && !NICHT_KREATIEF_IDS.has(id);
-}
-
 const MONATE = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
 
 function berlinParts(iso) {
@@ -121,7 +112,7 @@ module.exports = function signatur(app, { getTickerEvents }) {
   async function render() {
     if (cache.png && Date.now() - cache.at < RENDER_TTL_MS) return cache.png;
     const events = (await getTickerEvents())
-      .filter((e) => istKreatiefTermin(e) && new Date(e.start).getTime() > Date.now());
+      .filter((e) => e.source === 'kreatief' && new Date(e.start).getTime() > Date.now());
     const png = await sharp(Buffer.from(buildSvg(groupEvents(events)))).png({ compressionLevel: 9, palette: true }).toBuffer();
     cache.png = png;
     cache.at = Date.now();
