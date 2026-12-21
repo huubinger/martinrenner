@@ -57,6 +57,7 @@ small{color:var(--mut);font-size:13px}
 .wk .big{font-size:clamp(36px,6vw,52px)}
 svg.wc{height:300px}
 .hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.zm{display:flex;gap:8px;margin:0 0 10px}.zm button{font:600 14px Inter,sans-serif;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 14px;min-height:34px;cursor:pointer}.zm button.on{color:#1a0f1f;background:var(--blue);border-color:var(--blue)}
 @media(max-width:600px){.yr{grid-template-columns:7.5em 1fr 4em;font-size:13px}}
 </style></head><body><main>
 <h1 id="stand">Ticketverkauf · lädt …</h1>
@@ -69,6 +70,7 @@ svg.wc{height:300px}
 <h2>Werbung und Verkauf</h2>
 <div id="wb"></div>
 <h2>Verlauf: Tage vor der Derniere</h2>
+<div class="zm" id="zm"><button data-z="nah" class="on">Nah um heute</button><button data-z="ganz">Ganzer Vorverkauf</button></div>
 <div class="lg" id="lg"></div>
 <svg id="ch"></svg>
 <div id="plan"></div>
@@ -136,21 +138,38 @@ Promise.all([get('daten.json'),get('live.json').catch(()=>null)]).then(([D,L])=>
   if(A)S.push({name:A.name+' 2027',c:'#8fd3ff',der:A.derniere,pts:A.verlauf.map(p=>({...p,x:day(p.d)-day(A.derniere)})),dots:true,live:true});
   document.getElementById('lg').innerHTML=S.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join('');
   const svg=document.getElementById('ch');
+  let zoom='nah';
+  document.getElementById('zm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;zoom=b.dataset.z;document.querySelectorAll('#zm button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+  const nice=v=>{const m=10**Math.floor(Math.log10(v)),f=v/m;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*m};
+  const valAt=(s,x)=>{const p=s.pts;if(!p.length||x<p[0].x)return null;for(let i=1;i<p.length;i++)if(x<=p[i].x){const a=p[i-1],b=p[i];return a.n+(b.n-a.n)*(x-a.x)/(b.x-a.x)}return s.live?null:p.at(-1).n};
   const draw=()=>{
-    const W=svg.clientWidth,Hh=svg.clientHeight,l=52,r=14,t=12,b=30,xmin=-280,ymax=7500;
-    const X=x=>l+(x-xmin)/(0-xmin)*(W-l-r),Y=y=>t+(1-y/ymax)*(Hh-t-b);
-    let g='';
-    for(let y=0;y<=7000;y+=1000)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#3a2a42"/><text x="${l-8}" y="${Y(y)+4}" fill="#b9a9c9" font-size="12" text-anchor="end">${fmt(y)}</text>`;
-    for(let x=-270;x<=0;x+=30)g+=`<text x="${X(x)}" y="${Hh-8}" fill="#b9a9c9" font-size="12" text-anchor="${x?'middle':'end'}">${x?x:'Derniere'}</text>`;
+    const W=svg.clientWidth,Hh=svg.clientHeight,l=52,r=14,t=12,b=30;
+    const xr=A?today-day(A.derniere):-280;
+    let xmin=-280,xmax=0,ymax=7500,ys=1000,xs=30;
+    if(zoom==='nah'){
+      xmin=Math.max(-300,xr-40);xmax=Math.min(0,xr+21);
+      // höchster Wert im Fenster (Kurven, Ziel-Soll, Live-Punkte)
+      let hi=10;const probe=[];for(let x=xmin;x<=xmax;x+=1)probe.push(x);
+      S.forEach(s=>{probe.forEach(x=>{const v=valAt(s,x);if(v!=null&&v>hi)hi=v});s.pts.forEach(p=>{if(p.x>=xmin&&p.x<=xmax&&p.n>hi)hi=p.n})});
+      if(Z&&A)probe.forEach(x=>{const v=sollAt(new Date((day(A.derniere)+x)*864e5).toISOString().slice(0,10));if(v>hi)hi=v});
+      ys=nice(hi/5);ymax=Math.ceil(hi*1.08/ys)*ys;xs=(xmax-xmin)>80?10:5;
+    }
+    const X=x=>l+(x-xmin)/(xmax-xmin)*(W-l-r),Y=y=>t+(1-y/ymax)*(Hh-t-b);
+    let g=`<defs><clipPath id="cp"><rect x="${l}" y="${t-8}" width="${W-l-r+8}" height="${Hh-t-b+16}"/></clipPath></defs>`;
+    for(let y=0;y<=ymax*1.0001;y+=ys)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#3a2a42"/><text x="${l-8}" y="${Y(y)+4}" fill="#b9a9c9" font-size="12" text-anchor="end">${fmt(y)}</text>`;
+    for(let x=Math.ceil(xmin/xs)*xs;x<=xmax;x+=xs){if(zoom!=='nah'&&x<-270)continue;g+=`<text x="${X(x)}" y="${Hh-8}" fill="#b9a9c9" font-size="12" text-anchor="${x?'middle':'end'}">${x?x:'Derniere'}</text>`}
+    g+='<g clip-path="url(#cp)">';
     const px=day(F.premiere)-day(F.derniere);
     g+=`<line x1="${X(px)}" x2="${X(px)}" y1="${t}" y2="${Hh-b}" stroke="#fff" stroke-opacity=".25" stroke-dasharray="4 4"/><text x="${X(px)-6}" y="${t+12}" fill="#b9a9c9" font-size="12" text-anchor="end">Premiere</text>`;
-    if(A){const xr=today-day(A.derniere);g+=`<line x1="${X(xr)}" x2="${X(xr)}" y1="${t}" y2="${Hh-b}" stroke="#8fd3ff" stroke-opacity=".6"/><text x="${X(xr)+6}" y="${t+12}" fill="#8fd3ff" font-size="12">heute</text>`}
-    if(Z&&A){const zp=Z.soll.map(([d0,n])=>X(day(d0)-day(A.derniere))+','+Y(n)).join(' ');g+=`<polyline fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="7 6" points="${zp}"/><text x="${X(0)-4}" y="${Y(Z.tickets)-8}" fill="#fff" font-size="13" font-weight="600" text-anchor="end">Ziel ${fmt(Z.tickets)}</text>`}
+    if(A){g+=`<line x1="${X(xr)}" x2="${X(xr)}" y1="${t}" y2="${Hh-b}" stroke="#8fd3ff" stroke-opacity=".6"/><text x="${X(xr)+6}" y="${t+12}" fill="#8fd3ff" font-size="12">heute</text>`}
+    if(Z&&A){const zp=Z.soll.map(([d0,n])=>X(day(d0)-day(A.derniere))+','+Y(n)).join(' ');g+=`<polyline fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-dasharray="7 6" points="${zp}"/>${zoom==='nah'?`<text x="${W-r-4}" y="${Y(sollAt(new Date((day(A.derniere)+xmax)*864e5).toISOString().slice(0,10)))-8}" fill="#fff" font-size="13" font-weight="600" text-anchor="end">Soll (Ziel ${fmt(Z.tickets)})</text>`:`<text x="${X(0)-4}" y="${Y(Z.tickets)-8}" fill="#fff" font-size="13" font-weight="600" text-anchor="end">Ziel ${fmt(Z.tickets)}</text>`}`}
     S.forEach(s=>{if(!s.pts.length)return;
       if(s.pts.length>1)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="${s.live?3.5:2.5}" stroke-linejoin="round" points="${s.pts.map(p=>X(p.x)+','+Y(p.n)).join(' ')}"/>`;
       if(s.dots)s.pts.forEach(p=>g+=`<circle cx="${X(p.x)}" cy="${Y(p.n)}" r="${s.live?6:3.5}" fill="${s.c}"><title>${dt(p.d)}: ${fmt(p.n)}</title></circle>`);
       if(s.live){const e=s.pts.at(-1);g+=`<text x="${X(e.x)+9}" y="${Y(e.n)-9}" fill="${s.c}" font-size="14" font-weight="600">${fmt(e.n)}</text>`}
+      else if(zoom==='nah'){const v=valAt(s,xr);if(v!=null)g+=`<circle cx="${X(xr)}" cy="${Y(v)}" r="4" fill="${s.c}" stroke="#1a0f1f" stroke-width="1.5"><title>${esc(s.name)} bei ${-xr} Tagen: ${fmt(v)}</title></circle>`}
     });
+    g+='</g>';
     svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=g;
   };
   const ro=new ResizeObserver(draw);ro.observe(svg);
