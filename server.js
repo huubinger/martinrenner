@@ -3537,6 +3537,13 @@ async function fetchKreatiefEvents() {
       start: e.date,
       location: e.locationTextname || '',
       url: KREATIEF_EVENT_URL + encodeURIComponent(e.id),
+      // Zusatzangaben für die Konzertliste der Voctails-Seite (Einlass, Preise, Restkarten)
+      doors: e.doors || null,
+      priceNormal: e.priceNormal,
+      priceReduced: e.priceReduced,
+      pricePresale: e.pricePresale,
+      pricePresaleReduced: e.pricePresaleReduced,
+      remainingTickets: e.remainingTickets,
     }));
 }
 
@@ -3658,21 +3665,25 @@ async function getTickerEvents() {
   return (await getAllTickerEvents()).filter((e) => !hidden.has(eventKey(e)));
 }
 
-// Nur die Voctails-Termine für die Konzertliste auf der Voctails-Seite.
+// Konzertliste der Voctails-Seite: die Voctails-Konzerte aus dem Kreatief-Ticketshop
+// (www.kreatief-neckarsulm.de) mit Einlass, Preisen und Ticket-Link. Konzertmeister
+// liefert nur interne Termine ohne Ticketing und wird hier nicht mehr verwendet.
 app.get('/api/voctails-events', async (req, res) => {
   try {
-    const items = (await getTickerEvents()).filter((e) => e.source === 'voctails');
+    const items = (await getTickerEvents()).filter((e) => e.source === 'kreatief' && /voctails/i.test(e.title));
     res.set('Cache-Control', 'public, max-age=60');
-    res.json({ items });
+    // Ticketshop noch nie erreicht → die Seite zeigt ihre fest eingetragenen Konzerte.
+    res.json({ items, fallback: tickerCache.kreatief === null });
   } catch (err) {
     console.error('Voctails-Termine:', err);
-    res.json({ items: [] });
+    res.json({ items: [], fallback: true });
   }
 });
 
 app.get('/api/events-ticker', async (req, res) => {
   try {
-    const items = await getTickerEvents();
+    // Nur die Felder, die der Ticker braucht – Preise und Restkarten bleiben der Voctails-Seite vorbehalten.
+    const items = (await getTickerEvents()).map(({ source, title, start, location, url, allDay }) => ({ source, title, start, location, url, allDay }));
     res.set('Cache-Control', 'public, max-age=60');
     res.json({ items });
   } catch (err) {
