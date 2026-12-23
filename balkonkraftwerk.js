@@ -265,7 +265,7 @@ async function refresh() {
     if (d.latest && d.latest.t > t0 - 5000) return load();
   }
   await load();
-  el.innerHTML += ' · Wechselrichter nicht erreichbar (nachts aus oder MacBook nicht zu Hause)';
+  el.innerHTML += ' · Wechselrichter nicht erreichbar (nachts und bei sehr wenig Licht aus, oder MacBook nicht zu Hause)';
 }
 load().then(refresh); setInterval(() => { if (!document.hidden) load(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load().then(refresh); });
