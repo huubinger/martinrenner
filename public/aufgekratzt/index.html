@@ -314,12 +314,17 @@ footer a{color:#522583}
 .seite{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center}
 .seite.links{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
 @media (max-width:860px){.seite,.seite.links{grid-template-columns:minmax(0,1fr)}.seite.links .fotofeld{order:2}}
-.fotofeld{position:relative;margin:0;aspect-ratio:4/3;min-height:260px;max-width:100%}
-@media (max-width:860px){.fotofeld{min-height:0;width:100%}}
-.fotofeld.band{aspect-ratio:21/9;margin:34px 0 44px}
-@media (max-width:860px){.fotofeld.band{aspect-ratio:4/3}}
-.fotofeld canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* Kratzkarte: randlose Goldkarte, darunter ein Foto unter EINER Gemeinde (Bilder: folien_backen.py) */
+section:has(.fotofeld){overflow-x:clip}
+.fotofeld{position:relative;margin:0;max-width:100%;pointer-events:none}
+.fotofeld.band{margin:34px 0 52px}
+.fotofeld img,.fotofeld canvas{position:absolute;display:block;max-width:none}
+.fotofeld .rahmen{top:0;height:100%}
+.fotofeld .schild{position:absolute;transform:translate(-50%,-50%) rotate(-3deg);background:var(--pink);color:#fff;font:700 26px/1 Caveat,cursive;padding:5px 16px 7px;border-radius:3px;box-shadow:0 4px 12px rgb(0 0 0/.4)}
 .fotofeld figcaption{position:absolute;right:4px;bottom:-22px;font-size:12px;color:var(--leise)}
+@media (max-width:860px){.fotofeld{margin-bottom:28px}}
+/* einspaltig, aber breit oder quer: Karte an die Fensterhöhe anpassen, sie läuft weiter aus dem Bild */
+@media (max-width:860px) and (min-width:601px),(max-width:860px) and (orientation:landscape){.fotofeld{width:min(100%,480px,88vh)}.seite.links .fotofeld{margin-left:auto}.fotofeld.band{width:min(100%,150vh);margin-left:auto;margin-right:auto}}
 ol.ablauf{list-style:none;counter-reset:n;padding:0;margin:24px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 ol.ablauf li{counter-increment:n;background:var(--bg);border-radius:10px;padding:14px 16px 14px 56px;position:relative}
 section:not(.hell) ol.ablauf li{background:var(--bg2)}
@@ -332,7 +337,7 @@ ol.ablauf b{display:block;font-size:1.1em}ol.ablauf span{color:var(--leise);font
 .haken li{padding:6px 0 6px 32px;position:relative}
 .haken li::before{content:'✓';position:absolute;left:4px;top:4px;color:var(--mint);font-weight:800;font-size:1.15em}
 .wir{display:grid;max-width:560px;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.5vw,28px);align-items:start;margin:0}
-#wir .nachweis{grid-column:1/-1}
+.rollen{color:var(--leise)}.rollen b{color:#fff}
 .wir figure{margin:0}
 .wir img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}
 .wir figcaption{margin-top:10px;color:var(--leise)}.wir figcaption b{color:#fff}
@@ -486,7 +491,7 @@ ol.ablauf li:last-child::before{background:var(--lila);color:#1d0f33}
       </ol>
       <p>Wer will, geht zum Schluss auf die Bühne – egal ob zum ersten Mal oder mit jahrelanger Erfahrung. Wer lieber zuschaut, ist genauso willkommen.</p>
     </div>
-    <figure class="fotofeld" data-bild="idee:1"></figure>
+    <figure class="fotofeld" data-bild="idee"></figure>
   </div>
 </section>
 
@@ -494,7 +499,7 @@ ol.ablauf li:last-child::before{background:var(--lila);color:#1d0f33}
   <div class="wrap breit">
     <h2>Wen suchen wir? Alle!</h2>
     <p class="lead schmal">Künstlerinnen und Künstler, Bands, Chöre und Musikvereine, Theater- und Tanzgruppen – und genauso Feuerwehren, Sportvereine, Jugendtreffs, Kirchengemeinden und Initiativen. Ihr müsst selbst nichts aufführen. Wichtig ist nur, dass ihr in eurem Ort mit anpackt und die Leute kennt.</p>
-    <figure class="fotofeld band" data-bild="alle:0"></figure>
+    <figure class="fotofeld band" data-bild="alle"></figure>
     <div class="zwei">
       <div>
         <h3>Open Stage: Alles ist möglich</h3>
@@ -521,7 +526,7 @@ ol.ablauf li:last-child::before{background:var(--lila);color:#1d0f33}
 
 <section class="hell" id="foerderung">
   <div class="wrap breit seite links">
-    <figure class="fotofeld" data-bild="foerderung:0"></figure>
+    <figure class="fotofeld" data-bild="foerderung"></figure>
     <div class="text">
       <h2>Programm, Technik und Werbung – bezahlt aus der Förderung</h2>
       <p>Mit unserem Projekt „Klingt nach Hier“ bringen wir Kultur dorthin, wo sie sonst selten stattfindet: an vertraute Orte in den Gemeinden im Landkreis Heilbronn, etwa ins Vereinsheim, ins Feuerwehrhaus oder auf den Dorfplatz. Aus diesen Begegnungen sollen bis 2030 gemeinsam mit Vereinen, Gruppen, Künstlerinnen und Künstlern vor Ort eigene Shows entstehen, bei denen Jung und Alt zusammen auf der Bühne stehen und danach miteinander feiern.</p>
@@ -542,12 +547,9 @@ ol.ablauf li:last-child::before{background:var(--lila);color:#1d0f33}
    <div class="text">
     <h2>Wer steckt dahinter?</h2>
     <p class="lead schmal">Martin Renner und Patrick Bach vom Kreatief aus Neckarsulm. In jedem Ort steckt mehr drin, als man denkt – und das wollen wir freikratzen. Martin kümmert sich um Organisation, Technik und Abwicklung und ist euer erster Ansprechpartner. Patrick ist für Workshops, Bühne und Musik zuständig.</p>
+    <p class="rollen"><b>Martin Renner</b> · Projektleitung<br><b>Patrick Bach</b> · Künstlerische Leitung</p>
     </div>
-    <div class="wir">
-      <figure><img src="/aufgekratzt/bilder/bus_martin.jpg" alt="Martin Renner" loading="lazy"><figcaption><b>Martin Renner</b> · Projektleitung</figcaption></figure>
-      <figure><img src="/aufgekratzt/bilder/bus_patrick.jpg" alt="Patrick Bach" loading="lazy"><figcaption><b>Patrick Bach</b> · Künstlerische Leitung</figcaption></figure>
-      <p class="nachweis">Fotos im Bus: Ramona Maas</p>
-    </div>
+    <figure class="fotofeld" data-bild="wir"></figure>
   </div>
 </section>
 
@@ -1419,71 +1421,51 @@ baueFormular(document.getElementById('partnerformular'), 'partner');
 }
 
 /* ================= Kratzbilder ================= */
-// Je Abschnitt liegt ein Foto (bzw. eine Collage) unter der dunklen Fläche. Es scheint nur durch Kratzspuren,
-// die nie hinter Text liegen: Freie Stellen werden aus den Textzeilen des Abschnitts berechnet.
-const KRATZ = {"idee": [{"basis": "/aufgekratzt/bilder/kratz/idee-1", "nachweis": "Foto: René Schreier", "pos": "45% 35%"}, {"basis": "/aufgekratzt/bilder/kratz/idee-2", "nachweis": "Foto: René Schreier", "pos": "50% 40%"}], "alle": [{"basis": "/aufgekratzt/bilder/kratz/alle-1", "nachweis": "Foto: Michael Schaffert", "pos": "50% 50%"}, {"basis": "/aufgekratzt/bilder/kratz/alle-2", "nachweis": "Foto: René Schreier", "pos": "45% 40%"}, {"basis": "/aufgekratzt/bilder/kratz/alle-3", "nachweis": "Foto: Michael Schaffert", "pos": "55% 55%"}], "mitmachen": [{"basis": "/aufgekratzt/bilder/kratz/mitmachen-1", "nachweis": "Foto: René Schreier", "pos": "55% 55%"}, {"basis": "/aufgekratzt/bilder/kratz/mitmachen-2", "nachweis": "Foto: Michael Schaffert", "pos": "68% 45%"}, {"basis": "/aufgekratzt/bilder/kratz/mitmachen-3", "nachweis": "Foto: René Schreier", "pos": "45% 40%"}], "foerderung": [{"basis": "/aufgekratzt/bilder/kratz/foerderung-1", "nachweis": "Foto: René Schreier", "pos": "45% 40%"}, {"basis": "/aufgekratzt/bilder/kratz/foerderung-2", "nachweis": "Foto: Michael Schaffert", "pos": "50% 45%"}]};
+const KRATZ = {"alle-handy": {"w": 450, "h": 690, "feld": [50, 350], "loecher": [[44, 19, 356, 361], [76, 381, 258, 290]], "nachweis": "Fotos: Michael Schaffert"}, "alle": {"w": 3600, "h": 800, "feld": [1204, 1192], "loecher": [[1210, 135, 441, 326], [1734, 54, 391, 394], [2028, 485, 362, 260]], "nachweis": "Fotos: Michael Schaffert"}, "foerderung-handy": {"w": 450, "h": 368, "feld": [50, 350], "loecher": [[45, 63, 360, 241]], "nachweis": "Foto: Michael Schaffert"}, "foerderung": {"w": 2020, "h": 590, "feld": [1349, 611], "loecher": [[1392, 115, 525, 360]], "nachweis": "Foto: Michael Schaffert"}, "idee-handy": {"w": 450, "h": 350, "feld": [50, 350], "loecher": [[45, 58, 361, 233]], "nachweis": "Foto: Michael Schaffert"}, "idee": {"w": 2020, "h": 590, "feld": [60, 611], "loecher": [[103, 127, 523, 332]], "nachweis": "Foto: Michael Schaffert"}, "wir-handy": {"schilder": ["Martin", "Patrick"], "w": 450, "h": 344, "feld": [50, 350], "loecher": [[36, 37, 160, 210], [182, 88, 232, 212]], "nachweis": "Fotos: Ramona Maas"}, "wir": {"schilder": ["Martin", "Patrick"], "w": 2020, "h": 560, "feld": [60, 611], "loecher": [[63, 68, 258, 328], [302, 149, 365, 337]], "nachweis": "Fotos: Ramona Maas"}};
 const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function zufall(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// Großes Kratzfoto: das Foto liegt unter der dunklen Fläche und scheint durch einen freigerubbelten Fleck
-function FotoFeld(el, bild, seed) {
-  const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.append(cv);
-  const cap = document.createElement('figcaption'); cap.textContent = bild.nachweis; el.append(cap);
-  const ctx = cv.getContext('2d'), mk = document.createElement('canvas'), mc = mk.getContext('2d');
-  let W = 0, H = 0, D = 1, img = null, t = RUHIG ? 1 : 0, form = null, extra = [];
-  const [px, py] = (bild.pos || '50% 45%').split(' ').map(v => parseFloat(v) / 100);
-  function planen() {
-    const R = zufall(seed), umriss = [], ph = R() * 6;
-    for (let a = 0; a < 6.283; a += .05) {
-      const n = .9 + .05 * Math.sin(a * 3 + ph) + .03 * Math.sin(a * 9 + ph * 2) + (R() - .5) * .05;
-      umriss.push([Math.cos(a) * n, Math.sin(a) * n]);
-    }
-    const spuren = [];
-    for (let i = 0; i < 5; i++) {
-      const w = R() * 6.283, l0 = .78, l1 = .97 + R() * .02, n = 2 + Math.floor(R() * 2), br = .012 + R() * .01;
-      for (let j = 0; j < n; j++) { const v = (j - (n - 1) / 2) * .045; spuren.push([w + v, l0, l1, br]); }
-    }
-    const krumen = []; for (let i = 0; i < 26; i++) { const a = R() * 6.283, d = .93 + R() * .1; krumen.push([a, d, .8 + R() * 2]); }
-    form = {umriss, spuren, krumen};
+// Randlose Goldkarte: Fotos liegen unter einer oder mehreren Gemeinden. Maße je Feld kommen aus folien_backen.py; alles in Prozent der Textspalte,
+// dadurch braucht die Seite beim Skalieren kein Nachmessen. Beim Hereinscrollen wird die Gemeinde einmal freigekratzt.
+function FotoFeld(el, name) {
+  const mq = matchMedia('(max-width:600px) and (orientation:portrait)'), pz = (v, b) => (v / b * 100).toFixed(3) + '%';
+  let fertig = RUHIG, laeuft = [];
+  function bauen() {
+    const n = mq.matches ? name + '-handy' : name, m = KRATZ[n], [fx, fw] = m.feld, pfad = '/aufgekratzt/bilder/kratz/' + n;
+    laeuft.forEach(cancelAnimationFrame); laeuft = []; el.kratze = null; const seit = performance.now(); el.style.aspectRatio = `${fw}/${m.h}`;
+    const schilder = (m.schilder || []).map((t, i) => { const [x, y, w, h] = m.loecher[i]; return `<span class="schild" style="left:${pz(x + w / 2 - fx, fw)};top:${pz(y + h - 12, m.h)}">${t}</span>`; }).join('');   // Namensfähnchen unten am Loch
+    el.innerHTML = m.loecher.map(([x, y, w, h], i) => { const lage = `left:${pz(x - fx, fw)};top:${pz(y, m.h)};width:${pz(w, fw)};height:${pz(h, m.h)}`;
+      return `<img class="foto" alt="" style="${lage}" src="${pfad}-foto${i + 1}.webp"><canvas aria-hidden="true" style="${lage}"></canvas>`; }).join('')
+      + `<img class="rahmen" alt="" style="left:${pz(-fx, fw)};width:${pz(m.w, fw)}" src="${pfad}-rahmen.webp">${schilder}<figcaption>${m.nachweis}</figcaption>`;
+    const cvs = [...el.querySelectorAll('canvas')]; if (fertig) return cvs.forEach(cv => cv.remove());
+    const lade = i => new Promise(ok => { const d = new Image(); d.onload = () => ok(d); d.onerror = () => ok(null); d.src = `${pfad}-deckel${i + 1}.webp`; });
+    Promise.all(cvs.map((_, i) => lade(i))).then(deckel => {
+      if (!cvs[0].isConnected) return;   // inzwischen neu gebaut (Fenster gedreht)
+      const r = el.getBoundingClientRect(); if (performance.now() - seit > 800 && r.top < innerHeight && r.bottom > 0) fertig = true;   // zu spät geladen: offenes Foto nicht wieder zudecken
+      if (fertig) return cvs.forEach(cv => cv.remove());
+      const start = cvs.map((cv, i) => deckel[i] ? zudecken(cv, deckel[i], i) : (cv.remove(), () => {}));
+      el.kratze = () => { if (fertig) return; fertig = true; start.forEach((f, i) => f(performance.now() + i * 650)); };   // eine Gemeinde nach der anderen
+      el.dataset.bereit = '1'; if (sichtbar) el.kratze();
+    });
   }
-  function messen() {
-    const r = el.getBoundingClientRect(); D = Math.min(2, devicePixelRatio || 1);
-    W = r.width; H = r.height; cv.width = mk.width = Math.round(W * D); cv.height = mk.height = Math.round(H * D); zeichnen();
+  function zudecken(cv, d, nr) {   // malt den Deckel und gibt die Funktion zurück, die ihn wegkratzt
+    cv.width = d.naturalWidth; cv.height = d.naturalHeight; const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.drawImage(d, 0, 0);
+    // Züge hin und her, leicht schräg, von oben nach unten
+    const n = 7, b = H / n * 1.75, P = []; for (let i = 0; i <= n; i++) { const yy = (i + .2) / n * H, s = H * .05; P.push(i % 2 ? [W * 1.02, yy - s] : [-W * .02, yy + s], i % 2 ? [-W * .02, yy + s] : [W * 1.02, yy - s]); }
+    const L = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])), G = L.reduce((a, v) => a + v, 0);
+    let weg = 0, seg = 0, inSeg = 0; c.globalCompositeOperation = 'destination-out'; c.lineCap = c.lineJoin = 'round'; c.lineWidth = b;
+    return t0 => { (function sch(jetzt) {
+      const t = Math.min(1, Math.max(0, (jetzt - t0) / 1700)), soll = G * (t < .5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2);
+      while (weg < soll && seg < L.length) { const rest = Math.min(soll - weg, L[seg] - inSeg), a = P[seg], e = P[seg + 1], q = v => [a[0] + (e[0] - a[0]) * v / L[seg], a[1] + (e[1] - a[1]) * v / L[seg]];
+        c.beginPath(); c.moveTo(...q(inSeg)); c.lineTo(...q(inSeg + rest)); c.stroke(); weg += rest; inSeg += rest; if (inSeg >= L[seg] - .01) { seg++; inSeg = 0; } else break; }
+      if (t < 1) laeuft[nr] = requestAnimationFrame(sch); else cv.remove(); })(performance.now()); };
   }
-  function zeichnen() {
-    if (!W || !form) return;
-    const cx = W / 2, cy = H / 2, rx = W / 2, ry = H / 2, e = 1 - Math.pow(1 - t, 3);
-    mc.setTransform(D, 0, 0, D, 0, 0); mc.clearRect(0, 0, W, H); mc.fillStyle = mc.strokeStyle = '#000'; mc.lineCap = 'round';
-    mc.beginPath(); form.umriss.forEach(([x, y], i) => { const X = cx + x * rx * (.55 + .45 * e), Y = cy + y * ry * (.55 + .45 * e); i ? mc.lineTo(X, Y) : mc.moveTo(X, Y); }); mc.closePath(); mc.fill();
-    for (const [w, l0, l1, br] of form.spuren) { const l = l0 + (l1 - l0) * Math.max(0, (t - .5) * 2); if (l <= l0) continue;
-      mc.lineWidth = br * Math.min(W, H) * 1.4; mc.beginPath(); mc.moveTo(cx + Math.cos(w) * rx * (l0 - .1), cy + Math.sin(w) * ry * (l0 - .1)); mc.lineTo(cx + Math.cos(w) * rx * l, cy + Math.sin(w) * ry * l); mc.stroke(); }
-    for (const [x0, y0, x1, y1, b] of extra) { mc.lineWidth = b; mc.beginPath(); mc.moveTo(x0, y0); mc.lineTo(x1, y1); mc.stroke(); }
-    ctx.setTransform(D, 0, 0, D, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (img) {
-      const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s;
-      ctx.drawImage(img, (W - iw) * px, (H - ih) * py, iw, ih);
-      ctx.globalCompositeOperation = 'destination-in'; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(mk, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(D, 0, 0, D, 0, 0);
-    }
-    if (t > .6) { ctx.fillStyle = 'rgba(232,196,106,.85)'; for (const [a, d, r] of form.krumen) { ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, r, 0, 6.283); ctx.fill(); } }
-  }
-  function laden() {
-    if (img) return;
-    const breit = el.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1) > 1000 ? 2000 : 1000;
-    const webp = document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp');
-    const im = new Image(); im.decoding = 'async'; im.onload = () => { img = im; zeichnen(); los(); }; im.src = `${bild.basis}-${breit}.${webp ? 'webp' : 'jpg'}`;
-  }
-  let gestartet = RUHIG, sichtbar = false;
-  function los() { if (gestartet || !img || !sichtbar) return; gestartet = true; const t0 = performance.now(), sch = n => { t = Math.min(1, (n - t0) / 1300); zeichnen(); if (t < 1) requestAnimationFrame(sch); }; requestAnimationFrame(sch); }
-  planen();
-  new IntersectionObserver(en => { if (en[0].isIntersecting) { sichtbar = true; laden(); los(); } }, {rootMargin: '300px 0px -12% 0px'}).observe(el);
-  new ResizeObserver(messen).observe(el);
-  // Desktop: mit der Maus noch ein bisschen weiterkratzen
-  let vor = null, menge = 0;
-  el.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' || !img || menge > 3000) return; const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-    if (vor && Math.hypot(x - vor[0], y - vor[1]) > 4) { extra.push([vor[0], vor[1], x, y, 14 + Math.random() * 8]); menge += Math.hypot(x - vor[0], y - vor[1]); requestAnimationFrame(zeichnen); }
-    vor = [x, y]; });
-  el.addEventListener('pointerleave', () => { vor = null; });
+  let sichtbar = false, gebaut = false;
+  const start = () => { if (!gebaut) { gebaut = true; bauen(); } };
+  { const m = KRATZ[mq.matches ? name + '-handy' : name]; el.style.aspectRatio = `${m.feld[1]}/${m.h}`; }
+  new IntersectionObserver(en => { if (en.some(e => e.isIntersecting)) start(); }, {rootMargin: '600px 0px'}).observe(el);
+  new IntersectionObserver(en => { if (en.some(e => e.intersectionRatio >= .45 || e.intersectionRect.height >= innerHeight * .45)) { sichtbar = true; el.kratze?.(); } }, {threshold: Array.from({length: 21}, (_, i) => i / 20)}).observe(el);
+  mq.addEventListener('change', () => { if (gebaut) bauen(); else el.style.aspectRatio = `${KRATZ[mq.matches ? name + '-handy' : name].feld[1]}/${KRATZ[mq.matches ? name + '-handy' : name].h}`; });
 }
-document.querySelectorAll('.fotofeld[data-bild]').forEach((el, i) => { const [ab, nr] = el.dataset.bild.split(':'), b = KRATZ[ab]?.[+nr]; if (b) FotoFeld(el, b, 4242 + i * 977); });
+document.querySelectorAll('.fotofeld[data-bild]').forEach(el => { if (KRATZ[el.dataset.bild]) FotoFeld(el, el.dataset.bild); });
 
 /* ================= Daten laden ================= */
 async function json(url) { try { const r = await fetch(url, {cache: 'no-store'}); return r.ok ? r.json() : null; } catch { return null; } }
