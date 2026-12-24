@@ -9,6 +9,7 @@ const { Readable } = require('stream');
 // Ein Login für Martin über alle Tools (siehe owner-sso.js)
 const { isOwner, ownerSso } = require('./owner-sso');
 const { besucherIp } = require('./besucher-ip');
+const aufgekratztAbend = require('./aufgekratzt-abend');
 
 const app = express();
 // Echte Besucher-IP (X-Real-IP auf Railway, CF-Connecting-IP nur im Notbetrieb) – siehe besucher-ip.js
@@ -1419,7 +1420,7 @@ function hasAufgekratztAccess(req) {
   if (!value || value.length !== AUFGEKRATZT_TOKEN.length) return false;
   return crypto.timingSafeEqual(Buffer.from(value), Buffer.from(AUFGEKRATZT_TOKEN));
 }
-function sendAufgekratztLogin(res, error, status = 401) {
+function sendAufgekratztLogin(res, error, status = 401, weiter = '') {
   res.status(status).set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex, nofollow').send(`<!DOCTYPE html>
 <html lang="de"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex"><title>Aufgekratzt</title>
@@ -1434,7 +1435,7 @@ button{font:inherit;padding:.75rem 1rem;border:0;border-radius:999px;background:
 .err{color:#ff8fc8;font-size:.95rem;margin:0}
 </style></head><body><div class="box">
 <h1>aufgekratzt</h1><p>Diese Seite ist noch nicht freigegeben. Bitte gib das Passwort ein.</p>
-<form method="post" action="/aufgekratzt/login">
+<form method="post" action="/aufgekratzt/login">${weiter ? `<input type="hidden" name="weiter" value="${escapeHtml(weiter)}">` : ''}
 <input type="password" name="password" placeholder="Passwort" aria-label="Passwort" autocomplete="current-password" autofocus required>
 <button type="submit">Weiter</button>
 ${error ? `<p class="err">${escapeHtml(error)}</p>` : ''}
@@ -1443,22 +1444,24 @@ ${error ? `<p class="err">${escapeHtml(error)}</p>` : ''}
 app.post('/aufgekratzt/login', (req, res) => {
   const ip = besucherIp(req);
   const now = Date.now();
+  const weiter = aufgekratztAbend.weiterZiel((req.body || {}).weiter);   // zurück zum verschickten Abend
   const attempts = (aufgekratztFailedLogins.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
-  if (attempts.length >= 10) return sendAufgekratztLogin(res, 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.', 429);
+  if (attempts.length >= 10) return sendAufgekratztLogin(res, 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.', 429, weiter);
   if (!AUFGEKRATZT_PASSWORD || String((req.body || {}).password || '').trim().toLowerCase() !== AUFGEKRATZT_PASSWORD) {
     attempts.push(now);
     aufgekratztFailedLogins.set(ip, attempts);
-    return sendAufgekratztLogin(res, 'Das Passwort stimmt leider nicht.');
+    return sendAufgekratztLogin(res, 'Das Passwort stimmt leider nicht.', 401, weiter);
   }
   aufgekratztFailedLogins.delete(ip);
   res.cookie(AUFGEKRATZT_COOKIE, AUFGEKRATZT_TOKEN, {
     maxAge: 365 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax',
     secure: req.secure || req.headers['x-forwarded-proto'] === 'https', path: '/',
   });
-  res.redirect(303, /^(www\.)?aufgekratzt\.com$/i.test(req.hostname || '') ? '/' : '/aufgekratzt/');
+  res.redirect(303, weiter || (/^(www\.)?aufgekratzt\.com$/i.test(req.hostname || '') ? '/' : '/aufgekratzt/'));
 });
 app.use((req, res, next) => {
-  const lp = req.path.toLowerCase();
+  const lp = aufgekratztAbend.sauberPfad(req.path);
+  if (lp === null) return res.status(400).send('Ungültige Adresse.');
   const istStart = /^(www\.)?aufgekratzt\.com$/i.test(req.hostname || '') && (lp === '/' || lp === '/index.html');
   const istPfad = lp === '/aufgekratzt' || lp.startsWith('/aufgekratzt/');
   if (!istStart && !istPfad) return next();
@@ -1468,6 +1471,7 @@ app.use((req, res, next) => {
   if (req.method === 'GET' && (istStart || lp === '/aufgekratzt' || lp === '/aufgekratzt/' || lp === '/aufgekratzt/index.html')) {
     return sendAufgekratztLogin(res);
   }
+  if (req.method === 'GET' && aufgekratztAbend.ABEND_PFAD.test(lp)) return sendAufgekratztLogin(res, '', 401, aufgekratztAbend.weiterZiel(lp + ('beispiel' in req.query ? '?beispiel' : '')));
   return res.status(401).set('Cache-Control', 'no-store').send('Bitte zuerst das Passwort eingeben.');
 });
 
@@ -1482,8 +1486,12 @@ app.use((req, res, next) => {
   if (req.path === '/datenschutz.html' || req.path === '/datenschutz') return res.redirect(301, '/aufgekratzt/datenschutz.html');
   if (req.path.startsWith('/aufgekratzt/') || req.path.startsWith('/rubbelkarte/')) return next();
   if (req.path === '/rubbelkarte') return res.redirect(301, '/rubbelkarte/');
-  return res.redirect(301, 'https://www.martinrenner.de' + req.originalUrl);
+  const kurz = aufgekratztAbend.kurzlink(req.path, 'beispiel' in req.query);   // www.aufgekratzt.com/bad-wimpfen
+  if (kurz) return res.redirect(302, kurz);
+  return res.redirect(302, 'https://www.martinrenner.de' + req.originalUrl);   // 302: ein zu früh geöffneter Abend-Link darf nicht dauerhaft gespeichert werden
 });
+
+app.get('/aufgekratzt/:abend', aufgekratztAbend.abendSeite);   // eigene Adresse je Abend
 
 // --- Aufgekratzt: Anmeldungen (Partner vor Ort, Workshop, Open Stage), seit 16.12.2026 ---
 // Liegt unter /aufgekratzt/api/… → läuft auch auf aufgekratzt.com und hinter derselben Passwortsperre (Cookie) wie die Seite.

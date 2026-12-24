@@ -38,8 +38,8 @@
    "status": "geplant"
   },
   {
-   "id": "beispiel-badwimpfen",
-   "ort": "Bad Wimpfen",
+   "id": "beispiel-moeckmuehl",
+   "ort": "Möckmühl",
    "datum": "2027-03-21",
    "beginn": "15:00",
    "ende": "20:00",
@@ -84,8 +84,8 @@
    "status": "geplant"
   },
   {
-   "id": "beispiel-erlenbach",
-   "ort": "Erlenbach",
+   "id": "beispiel-badwimpfen",
+   "ort": "Bad Wimpfen",
    "datum": "2026-11-14",
    "beginn": "15:00",
    "ende": "20:00",
@@ -101,20 +101,49 @@
     ],
     "fotos": [
      {
-      "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-3.jpg",
-      "nachweis": "Foto: René Schreier",
-      "alt": "Beispielfoto"
+      "datei": "/aufgekratzt/bilder/beispiel/gp-2.jpg",
+      "nachweis": "Foto: Michael Schaffert",
+      "alt": "Männerchor auf der Bühne (Beispielfoto)",
+      "punkt": "50% 50%"
      },
      {
-      "datei": "/aufgekratzt/bilder/kreatief/neckarsulm-2.jpg",
+      "datei": "/aufgekratzt/bilder/beispiel/gp-1.jpg",
       "nachweis": "Foto: Michael Schaffert",
-      "alt": "Beispielfoto"
+      "alt": "Chor in Rot- und Orangetönen (Beispielfoto)",
+      "punkt": "50% 50%"
+     },
+     {
+      "datei": "/aufgekratzt/bilder/beispiel/gp-4.jpg",
+      "nachweis": "Foto: Michael Schaffert",
+      "alt": "Chor in Gelb mit erhobenen Armen (Beispielfoto)",
+      "punkt": "50% 50%"
+     },
+     {
+      "datei": "/aufgekratzt/bilder/beispiel/gp-5.jpg",
+      "nachweis": "Foto: Michael Schaffert",
+      "alt": "Blick aus dem Publikum auf die Bühne (Beispielfoto)",
+      "punkt": "30% 50%"
      }
     ],
     "acts": [
      "Beispiel-Chor (erfunden)",
      "Beispiel-Band (erfunden)",
      "Zaubertrick von Beispiel-Person (erfunden)"
+    ],
+    "zitat": {
+     "text": "Platz für einen Satz von jemandem, der dabei war."
+    }
+   },
+   "programm": {
+    "workshops": [
+     {
+      "id": "singen",
+      "titel": "Singen (Beispiel)"
+     },
+     {
+      "id": "band",
+      "titel": "Bandcoaching (Beispiel)"
+     }
     ]
    }
   }
